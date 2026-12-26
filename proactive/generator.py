@@ -72,6 +72,8 @@ class Generator:
         self.context = context_builder or ContextBuilder(config, store)
         self.logger = logger
         self.bot_name = "微光"
+        # 联动：自进化学到的本群风格倾向（可为 None；拿不到就照常生成）
+        self.linkage = None
 
     # ==================================================================
     #  对外入口
@@ -109,6 +111,16 @@ class Generator:
         system_prompt = SYSTEM_TEMPLATE.format(
             bot_name=self.bot_name, style=self.config.style, scene=scene
         )
+        # 联动：如果「自进化」已经在这个群学到稳定的风格倾向，就一起参考
+        if self.linkage is not None:
+            try:
+                style_hint = await self.linkage.evolve_style_hint(
+                    str(session.get("target_id") or ""), umo
+                )
+            except Exception:
+                style_hint = ""
+            if style_hint:
+                system_prompt = f"{system_prompt}\n\n{style_hint}"
 
         text = await self.llm.chat(prompt=prompt, system_prompt=system_prompt, umo=umo)
         if not text:

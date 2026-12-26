@@ -452,5 +452,23 @@
         ]
       }
     }
+  },
+  "ecosystem": {
+    "description": "联动（与磐石 / 自进化）",
+    "type": "object",
+    "items": {
+      "link_panshi_quiet": {
+        "description": "遵守磐石管理中心的静默信号",
+        "type": "bool",
+        "default": true,
+        "hint": "磐石（astrbot_plugin_panshi）处于宵禁时段、或刚处置过群成员时，会写入静默信号；开启后微光在这些群暂不主动开口。未安装磐石时本项无影响。"
+      },
+      "link_evolve_style": {
+        "description": "采用自进化学到的本群风格",
+        "type": "bool",
+        "default": true,
+        "hint": "「自进化」（astrbot_plugin_self_evolve）按群学习回复风格；开启后微光的主动消息会参考这套风格倾向，语气和机器人平时在这个群里更一致。未安装或样本不足时无影响。"
+      }
+    }
   }
 }

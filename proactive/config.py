@@ -55,6 +55,7 @@ _FALLBACK: dict[str, Any] = {
     "memory": {"enable": True, "extract_every": 30, "max_inject": 6, "decay_days": 30, "auto_cleanup": False},
     "llm": {"provider_id": "", "style": "", "max_chars": 80, "temperature": 0.9},
     "advanced": {"tick_seconds": 30, "dry_run": False, "log_level": "info"},
+    "ecosystem": {"link_panshi_quiet": True, "link_evolve_style": True},
 }
 
 
@@ -417,6 +418,17 @@ class Config:
     @property
     def temperature(self) -> float:
         return _to_float(self.section("llm").get("temperature"), 0.9, 0.0, 2.0)
+
+    # ---------- 联动 ----------
+    @property
+    def link_panshi_quiet(self) -> bool:
+        """是否遵守磐石管理中心的静默信号（宵禁 / 刚处置过群成员）。"""
+        return bool(self.section("ecosystem").get("link_panshi_quiet", True))
+
+    @property
+    def link_evolve_style(self) -> bool:
+        """是否采用「自进化」学到的本群风格倾向。"""
+        return bool(self.section("ecosystem").get("link_evolve_style", True))
 
     # ---------- 高级 ----------
     @property

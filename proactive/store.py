@@ -558,6 +558,18 @@ class Store:
             "messages": int(msgs["n"]) if msgs else 0,
         }
 
+    def overview_sync(self) -> dict:
+        """同步版 overview：供「写生态状态快照」这类同步上下文调用。
+
+        所有常规读写方法都是 async（线程池包装），但插件启动时需要在同步的
+        ``_boot`` 里落一份状态快照给磐石管理中心兜底读取，所以这里显式提供
+        同步入口——复用 ``overview`` 的原始实现（``__wrapped__``），不复制 SQL。
+        """
+        raw = getattr(type(self).overview, "__wrapped__", None)
+        if raw is None:
+            return {}
+        return raw(self)
+
     def close(self) -> None:
         with self._lock:
             try:

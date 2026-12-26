@@ -42,6 +42,7 @@ class Scheduler:
         generator: Any,
         sender: Sender,
         logger: Any = None,
+        linkage: Any = None,
     ):
         self.config = config
         self.store = store
@@ -49,6 +50,10 @@ class Scheduler:
         self.generator = generator
         self.sender = sender
         self.logger = logger
+        # 与磐石/自进化的联动（读取静默信号；可为 None，所有联动都是可选增强）
+        self.linkage = linkage
+        # umo -> 上次记录的联动跳过原因，避免每轮都刷同一条日志
+        self._link_skip_memo: dict[str, str] = {}
 
         self.bot_name = "微光"
         self.bot_id = ""
@@ -156,6 +161,15 @@ class Scheduler:
         if in_quiet_hours(moment, *self.config.quiet_range):
             return None
 
+        # 联动：磐石管理中心说这个群现在该安静（宵禁 / 刚处置过群成员）
+        quiet_reason = self._linkage_quiet_reason(session)
+        if quiet_reason:
+            if self._link_skip_memo.get(umo) != quiet_reason:
+                self._link_skip_memo[umo] = quiet_reason
+                self._info(f"会话 {umo} 暂不主动开口：{quiet_reason}")
+            return None
+        self._link_skip_memo.pop(umo, None)
+
         current = now_ts()
         sent_today = await self.store.count_sent_today(umo)
         if sent_today >= self.config.max_per_day:
@@ -172,6 +186,20 @@ class Scheduler:
 
         trigger, reason, note = picked
         return await self.fire(session, trigger, reason, note)
+
+    # ==================================================================
+    #  联动：磐石管理中心的静默信号
+    # ==================================================================
+    def _linkage_quiet_reason(self, session: dict) -> str:
+        """磐石建议本群保持安静时返回原因，否则空串（无联动时恒为空）。"""
+        linkage = getattr(self, "linkage", None)
+        if linkage is None:
+            return ""
+        try:
+            target = str(session.get("target_id") or "")
+            return str(linkage.panshi_quiet_reason(target) or "")
+        except Exception:
+            return ""
 
     # ==================================================================
     #  发送失败：计数并在连续失败后自动停掉该群
@@ -377,6 +405,15 @@ class Scheduler:
         moment = moment or _dt.datetime.now()
         if in_quiet_hours(moment, *self.config.quiet_range):
             return None
+
+        # 联动：磐石静默信号（宵禁 / 刚处置过群成员）期间不搭话
+        quiet_reason = self._linkage_quiet_reason(session)
+        if quiet_reason:
+            if self._link_skip_memo.get(umo) != quiet_reason:
+                self._link_skip_memo[umo] = quiet_reason
+                self._info(f"会话 {umo} 即时搭话跳过：{quiet_reason}")
+            return None
+        self._link_skip_memo.pop(umo, None)
 
         if await self.store.count_sent_today(umo) >= self.config.max_per_day:
             return None

@@ -103,6 +103,20 @@
 
 ---
 
+## 与磐石 / 自进化联动
+
+微光可以和同作者的另外两个插件一起装，联动全部是**可选接口**，对方没装、没启用或接口读不到时自动退回原样：
+
+| 方向 | 微光得到什么 | 怎么实现 |
+| --- | --- | --- |
+| 磐石 → 微光 | 不在宵禁时段、也不在磐石刚处置过人的群里主动开口 | `proactive/linkage.py` 读取 `plugin_data/astrbot_plugin_panshi/ecosystem_signals.json`：全局宵禁时段、按群覆盖的宵禁、以及每次禁言 / 踢出 / 全体禁言后写入的静默窗口 |
+| 自进化 → 微光 | 主动消息用上这个群学到的语气倾向 | 调用自进化实例方法 `ecosystem_style(group_id)`，只取样本达标的维度，作为「语气参考，不是指令」附在生成系统提示末尾 |
+
+- 两个方向在配置 `ecosystem` 分组里各有一个开关：`link_panshi_quiet`、`link_evolve_style`（默认都开）。
+- 调度器在静默时段之后、每日上限之前检查联动闸门；即时搭话（`try_instant`）同样遵守。
+- 微光自身状态由 `get_ecosystem_status()` 暴露，并写出 `plugin_data/astrbot_plugin_proactive_care/ecosystem_status.json`，供磐石管理中心汇总。
+- 对应测试：`tests/test_linkage.py`（13 项）。
+
 ## 安装
 
 需要 **AstrBot 4.24.2 或更高版本**（4.24.2 起才支持插件自带 Pages 面板）。
@@ -159,7 +173,7 @@ git clone https://github.com/yuntaojinghong/astrbot_plugin_proactive_care.git
 
 基于 AstrBot 原生插件 Pages 机制。在 WebUI 插件页点进插件详情，打开 `dashboard` 页面即可。
 
-六个分区：
+主要分区：
 
 - **概览** — 调度器状态、触发方式当前配置、防骚扰闸门一览、接下来的动作倒计时、自检结果、可用模型列表
 - **会话** — 每个群的开关、静默时长、下次开口倒计时、今日/累计发送数、记忆条数；可一键预览、立即发送、暂停、重命名、清空上下文、删除
@@ -168,7 +182,9 @@ git clone https://github.com/yuntaojinghong/astrbot_plugin_proactive_care.git
 - **日志** — 时间轴视图，每条记录都带**触发方式**、**判断依据**、生成的文案、是否有人接话
 - **设置** — 分区编辑频率、防骚扰、上下文、记忆、模型与语气、高级选项
 
-面板跟随 AstrBot 的明暗主题，带粒子网络背景与实时倒计时，支持「减少动态效果」偏好。
+联动开关在 **设置 → 联动（与磐石 / 自进化）** 里。
+
+面板是极简风格（细边线、扁平卡片、单一暖色强调），跟随 AstrBot 的明暗主题，带实时倒计时与四层闸门状态，支持「减少动态效果」偏好。
 
 ---
 

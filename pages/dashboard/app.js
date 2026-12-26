@@ -129,93 +129,6 @@ async function guard(fn, okMessage) {
 }
 
 /* --------------------------------------------------------------------------
-   后台动效：粒子网络
-   -------------------------------------------------------------------------- */
-function initNet() {
-  const canvas = $("#net");
-  if (!canvas || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-  const ctx = canvas.getContext("2d");
-  let nodes = [];
-  let width = 0;
-  let height = 0;
-  let pointer = { x: -999, y: -999 };
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-  function resize() {
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = width * dpr;
-    canvas.height = height * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    const target = Math.min(78, Math.round((width * height) / 20000));
-    nodes = Array.from({ length: target }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.28,
-      vy: (Math.random() - 0.5) * 0.28,
-      r: Math.random() * 1.5 + 0.7,
-    }));
-  }
-
-  function frame() {
-    ctx.clearRect(0, 0, width, height);
-
-    for (const node of nodes) {
-      node.x += node.vx;
-      node.y += node.vy;
-      if (node.x < 0 || node.x > width) node.vx *= -1;
-      if (node.y < 0 || node.y > height) node.vy *= -1;
-
-      const dx = node.x - pointer.x;
-      const dy = node.y - pointer.y;
-      const dist = Math.hypot(dx, dy);
-      if (dist < 130 && dist > 0.1) {
-        node.x += (dx / dist) * 0.35;
-        node.y += (dy / dist) * 0.35;
-      }
-    }
-
-    for (let i = 0; i < nodes.length; i += 1) {
-      for (let j = i + 1; j < nodes.length; j += 1) {
-        const a = nodes[i];
-        const b = nodes[j];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (d > 126) continue;
-        ctx.strokeStyle = `rgba(255, 179, 92, ${(1 - d / 126) * 0.3})`;
-        ctx.lineWidth = 0.6;
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-      }
-    }
-
-    ctx.fillStyle = "rgba(90, 209, 255, 0.62)";
-    for (const node of nodes) {
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, node.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    requestAnimationFrame(frame);
-  }
-
-  canvas.addEventListener("pointermove", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer = { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  });
-  canvas.addEventListener("pointerleave", () => {
-    pointer = { x: -999, y: -999 };
-  });
-
-  window.addEventListener("resize", resize);
-  resize();
-  requestAnimationFrame(frame);
-}
-
-/* --------------------------------------------------------------------------
    全局状态
    -------------------------------------------------------------------------- */
 const state = {
@@ -1348,8 +1261,6 @@ function showQuote(title, text) {
    启动
    -------------------------------------------------------------------------- */
 async function boot() {
-  initNet();
-
   if (!bridge) {
     $("#view").innerHTML = `<div class="empty">
       这个页面需要从 AstrBot 的插件详情页打开。<br>

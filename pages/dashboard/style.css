@@ -1,67 +1,69 @@
 /* ==========================================================================
-   微光 · 主动关怀 —— 配置面板样式
+   微光 · 主动关怀 —— 配置面板样式（极简版）
 
-   设计取向：深空底 + 暖色微光，尽量用最少的元素堆出层次感。
-   全部为原生 CSS，无任何外部依赖与字体请求。
-   主题跟随 AstrBot（bridge 会在 <html> 上设置 data-theme）。
+   取向：克制的中性底色 + 单一暖色强调，细边线、扁平卡片、无光晕无动效层。
+   主题跟随 AstrBot（bridge 在 <html> 上设置 data-theme="dark|light"）。
+   全部为原生 CSS，无外部依赖、无字体与图片请求。
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
    1. 设计令牌
    -------------------------------------------------------------------------- */
 :root {
-  --acc: #ffb35c;
-  --acc-2: #5ad1ff;
-  --acc-3: #b98cff;
-  --ok: #46d19b;
-  --warn: #ffc45c;
-  --danger: #ff6b6b;
+  --acc: #f2a33c;
+  --acc-2: #9aa4b2;
+  --acc-3: #d98a1f;
+  --acc-fg: #17130b;
+  --ok: #3fb984;
+  --warn: #e0a84a;
+  --danger: #e5645c;
 
-  --radius: 14px;
-  --radius-sm: 9px;
+  --radius: 10px;
+  --radius-sm: 7px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
 
-  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", "Source Han Sans SC", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
 /* 暗色（默认） */
 [data-theme="dark"],
 html:not([data-theme]) {
-  --bg: #07070e;
-  --bg-2: #0c0c16;
-  --panel: rgba(255, 255, 255, 0.036);
-  --panel-2: rgba(255, 255, 255, 0.06);
-  --line: rgba(255, 255, 255, 0.085);
-  --line-2: rgba(255, 179, 92, 0.32);
-  --fg: #f3f2fa;
-  --fg-2: #a7a5ba;
-  --fg-3: #6d6b81;
-  --shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --glow: 0 0 0 1px rgba(255, 179, 92, 0.35), 0 0 34px -8px rgba(255, 179, 92, 0.5);
-  --grid-line: rgba(185, 140, 255, 0.16);
+  --bg: #0b0c0e;
+  --bg-2: #15161a;
+  --panel: #111215;
+  --panel-2: #17181c;
+  --line: #24262b;
+  --line-2: #3b3e46;
+  --fg: #ededf0;
+  --fg-2: #a4a6ad;
+  --fg-3: #6f727a;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --glow: 0 0 0 3px rgba(242, 163, 60, 0.18);
+  --btn-fg: #f5f6f7;
 }
 
 /* 亮色 */
 [data-theme="light"] {
-  --bg: #f7f6fb;
+  --bg: #f7f7f8;
   --bg-2: #ffffff;
-  --panel: rgba(255, 255, 255, 0.85);
-  --panel-2: rgba(255, 255, 255, 0.95);
-  --line: rgba(24, 22, 40, 0.11);
-  --line-2: rgba(196, 122, 25, 0.4);
-  --fg: #1a1830;
-  --fg-2: #55536b;
-  --fg-3: #8b899e;
-  --shadow: 0 14px 34px rgba(26, 24, 48, 0.12);
-  --glow: 0 0 0 1px rgba(196, 122, 25, 0.35), 0 0 28px -10px rgba(196, 122, 25, 0.45);
-  --grid-line: rgba(110, 80, 190, 0.14);
-  --acc: #d98a1f;
-  --acc-2: #1c93c9;
-  --acc-3: #7c5cd6;
-  --ok: #1f9d68;
-  --danger: #d64545;
+  --panel: #ffffff;
+  --panel-2: #f3f4f6;
+  --line: #e4e5e9;
+  --line-2: #c9ccd3;
+  --fg: #17181b;
+  --fg-2: #555860;
+  --fg-3: #8a8d95;
+  --shadow: 0 1px 2px rgba(16, 17, 20, 0.06);
+  --glow: 0 0 0 3px rgba(178, 106, 14, 0.16);
+  --acc: #b26a0e;
+  --acc-2: #5b6675;
+  --acc-3: #96580a;
+  --ok: #1f8f63;
+  --warn: #a86f12;
+  --danger: #c94a42;
+  --btn-fg: #1c1d21;
 }
 
 * {
@@ -77,13 +79,15 @@ body {
 
 body {
   font-family: var(--sans);
-  background: var(--bg);
-  color: var(--fg);
   font-size: 14px;
-  line-height: 1.6;
-  padding: 18px 20px 40px;
+  line-height: 1.55;
+  color: var(--fg);
+  background: var(--bg);
+  padding: 20px 24px 48px;
+  max-width: 1200px;
+  margin: 0 auto;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
 }
 
 .hidden {
@@ -96,217 +100,52 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   2. 背景特效
-   -------------------------------------------------------------------------- */
-.fx {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
-}
-
-/* 3D 透视网格：向下无限推进，制造纵深 */
-.fx-grid {
-  position: absolute;
-  left: -25%;
-  right: -25%;
-  bottom: -10%;
-  height: 62%;
-  background-image: linear-gradient(var(--grid-line) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 58px 58px;
-  transform: perspective(340px) rotateX(62deg);
-  transform-origin: bottom center;
-  mask-image: linear-gradient(to top, #000 5%, transparent 78%);
-  -webkit-mask-image: linear-gradient(to top, #000 5%, transparent 78%);
-  opacity: 0.75;
-  animation: gridDrift 22s linear infinite;
-}
-
-@keyframes gridDrift {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 0 58px;
-  }
-}
-
-/* 极光扫掠：一道缓慢横穿的柔光带 */
-.fx-aurora {
-  position: absolute;
-  top: -30%;
-  left: -40%;
-  width: 90%;
-  height: 130%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(255, 179, 92, 0.16),
-    rgba(185, 140, 255, 0.1) 45%,
-    transparent 70%
-  );
-  filter: blur(34px);
-  animation: auroraSweep 26s ease-in-out infinite;
-}
-
-@keyframes auroraSweep {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(60%, 8%, 0) scale(1.16);
-  }
-}
-
-#net {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.55;
-}
-
-/* 扫描光束：一道横向亮带自上而下缓慢扫过 */
-.fx-scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 180px;
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    rgba(90, 209, 255, 0.055),
-    transparent
-  );
-  animation: scanDown 9s linear infinite;
-}
-
-@keyframes scanDown {
-  from {
-    top: -180px;
-  }
-  to {
-    top: 100%;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .fx-grid,
-  .fx-aurora,
-  .fx-scan,
-  #net {
-    animation: none;
-  }
-  #net,
-  .fx-scan {
-    display: none;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   3. 顶栏
+   2. 顶栏
    -------------------------------------------------------------------------- */
 .topbar {
-  position: relative;
-  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  padding: 14px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  backdrop-filter: blur(14px);
-  box-shadow: var(--shadow);
-  animation: dropIn 0.55s var(--ease) both;
-}
-
-@keyframes dropIn {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   min-width: 0;
 }
 
-/* 微光徽记：同心环 + 呼吸光点 */
 .sigil {
-  position: relative;
-  width: 42px;
-  height: 42px;
+  width: 36px;
+  height: 36px;
   flex: none;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 45%, var(--acc) 0%, transparent 62%);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 0 22px -6px var(--acc);
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: #0f1013;
+  overflow: hidden;
 }
 
-.sigil::before,
-.sigil::after {
-  content: "";
-  position: absolute;
-  inset: 7px;
-  border-radius: 50%;
-  border: 1px solid var(--line-2);
-  opacity: 0.7;
-}
-
-.sigil::after {
-  inset: 14px;
-  border-color: var(--acc-2);
-  animation: breathe 2.8s ease-in-out infinite;
-}
-
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(0.86);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scale(1.14);
-    opacity: 1;
-  }
+.sigil svg {
+  display: block;
+  width: 24px;
+  height: 24px;
 }
 
 .brand-text h1 {
   margin: 0;
-  font-size: 19px;
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  background: linear-gradient(100deg, var(--acc), var(--acc-2), var(--acc-3));
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: hueSlide 9s linear infinite;
-}
-
-@keyframes hueSlide {
-  from {
-    background-position: 0% 50%;
-  }
-  to {
-    background-position: 200% 50%;
-  }
+  letter-spacing: 0.02em;
+  color: var(--fg);
 }
 
 .brand-text p {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   font-size: 12px;
   color: var(--fg-3);
 }
@@ -314,57 +153,53 @@ body {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
+/* 状态胶囊 */
 .pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
-  font-size: 12px;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 11.5px;
   color: var(--fg-2);
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel-2);
+  background: transparent;
   white-space: nowrap;
 }
 
 .pill .dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--fg-3);
 }
 
+.pill.on {
+  color: var(--fg);
+}
+
 .pill.on .dot {
   background: var(--ok);
-  box-shadow: 0 0 0 0 rgba(70, 209, 155, 0.6);
-  animation: ping 2.2s ease-out infinite;
+}
+
+.pill.warn {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 35%, transparent);
 }
 
 .pill.warn .dot {
   background: var(--warn);
 }
 
-@keyframes ping {
-  0% {
-    box-shadow: 0 0 0 0 rgba(70, 209, 155, 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 9px rgba(70, 209, 155, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(70, 209, 155, 0);
-  }
-}
-
-/* 开关 */
+/* 总开关 */
 .switch {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   cursor: pointer;
   user-select: none;
 }
@@ -378,33 +213,33 @@ body {
 
 .switch .track {
   position: relative;
-  width: 46px;
-  height: 24px;
+  width: 36px;
+  height: 20px;
   border-radius: 999px;
   background: var(--panel-2);
   border: 1px solid var(--line);
-  transition: background 0.25s var(--ease), border-color 0.25s var(--ease);
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease);
 }
 
 .switch .knob {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--fg-3);
-  transition: transform 0.28s var(--ease), background 0.25s var(--ease);
+  transition: transform 0.16s var(--ease), background 0.16s var(--ease);
 }
 
 .switch input:checked + .track {
-  background: linear-gradient(100deg, var(--acc), var(--acc-3));
-  border-color: transparent;
+  background: var(--acc);
+  border-color: var(--acc);
 }
 
 .switch input:checked + .track .knob {
-  transform: translateX(22px);
-  background: #fff;
+  transform: translateX(16px);
+  background: var(--acc-fg);
 }
 
 .switch input:focus-visible + .track {
@@ -416,167 +251,142 @@ body {
   color: var(--fg-2);
 }
 
-/* 按钮 */
+/* --------------------------------------------------------------------------
+   3. 按钮
+   -------------------------------------------------------------------------- */
 .btn {
   appearance: none;
   font: inherit;
   font-size: 13px;
-  padding: 7px 14px;
+  line-height: 1.3;
+  padding: 6px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: var(--panel-2);
+  background: transparent;
   color: var(--fg);
   cursor: pointer;
-  transition: transform 0.16s var(--ease), box-shadow 0.2s var(--ease),
-    border-color 0.2s var(--ease), background 0.2s var(--ease);
-  white-space: nowrap;
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease),
+    color 0.14s var(--ease);
 }
 
 .btn:hover {
+  background: var(--panel-2);
   border-color: var(--line-2);
-  transform: translateY(-1px);
 }
 
 .btn:active {
-  transform: translateY(0) scale(0.98);
+  transform: translateY(0.5px);
+}
+
+.btn:focus-visible {
+  outline: none;
+  box-shadow: var(--glow);
+  border-color: var(--acc);
 }
 
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  transform: none;
 }
 
 .btn.primary {
-  background: linear-gradient(100deg, var(--acc), var(--acc-3));
-  border-color: transparent;
-  color: #17140c;
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--acc-fg);
   font-weight: 600;
+}
+
+.btn.primary:hover {
+  background: var(--acc);
+  border-color: var(--acc);
+  filter: brightness(1.04);
 }
 
 .btn.ghost {
   background: transparent;
+  border-color: var(--line);
+  color: var(--fg-2);
+}
+
+.btn.ghost:hover {
+  color: var(--fg);
+  background: var(--panel-2);
 }
 
 .btn.danger {
   color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
+  background: transparent;
+}
+
+.btn.danger:hover {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 50%, transparent);
 }
 
 .btn.tiny {
   font-size: 12px;
-  padding: 4px 10px;
+  padding: 3px 9px;
 }
 
 /* --------------------------------------------------------------------------
-   4. 指标条
+   4. 概览数字 / 标签页
    -------------------------------------------------------------------------- */
 .stats {
-  position: relative;
-  z-index: 2;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
-  gap: 12px;
+  gap: 10px;
   margin: 16px 0;
 }
 
 .stat {
-  position: relative;
-  overflow: hidden;
-  padding: 14px 16px;
+  padding: 13px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  backdrop-filter: blur(12px);
-  animation: riseIn 0.5s var(--ease) both;
-}
-
-.stat::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 34%;
-  height: 2px;
-  background: linear-gradient(90deg, var(--acc), transparent);
 }
 
 .stat .k {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--fg-3);
-  letter-spacing: 0.06em;
 }
 
 .stat .v {
-  margin-top: 4px;
-  font-size: 26px;
+  margin-top: 3px;
+  font-size: 24px;
   font-weight: 600;
   font-family: var(--mono);
-  line-height: 1.15;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 .stat .s {
+  margin-top: 2px;
   font-size: 11px;
   color: var(--fg-3);
 }
 
-.stat:nth-child(1) {
-  animation-delay: 0.02s;
-}
-.stat:nth-child(2) {
-  animation-delay: 0.06s;
-}
-.stat:nth-child(3) {
-  animation-delay: 0.1s;
-}
-.stat:nth-child(4) {
-  animation-delay: 0.14s;
-}
-.stat:nth-child(5) {
-  animation-delay: 0.18s;
-}
-
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* --------------------------------------------------------------------------
-   5. 标签页
-   -------------------------------------------------------------------------- */
 .tabs {
-  position: relative;
-  z-index: 2;
   display: flex;
-  gap: 6px;
+  gap: 4px;
   flex-wrap: wrap;
-  padding: 5px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--panel);
-  width: fit-content;
-  max-width: 100%;
+  border-bottom: 1px solid var(--line);
   margin-bottom: 16px;
 }
 
 .tab {
   appearance: none;
   border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
   background: transparent;
   color: var(--fg-2);
   font: inherit;
   font-size: 13px;
-  padding: 7px 16px;
-  border-radius: 999px;
+  padding: 8px 12px;
+  margin-bottom: -1px;
   cursor: pointer;
-  transition: color 0.2s var(--ease), background 0.25s var(--ease);
-  position: relative;
+  transition: color 0.14s var(--ease), border-color 0.14s var(--ease);
 }
 
 .tab:hover {
@@ -584,43 +394,25 @@ body {
 }
 
 .tab.active {
-  color: #17140c;
-  background: linear-gradient(100deg, var(--acc), var(--acc-3));
+  color: var(--fg);
   font-weight: 600;
-  box-shadow: 0 6px 18px -8px var(--acc);
+  border-bottom-color: var(--acc);
+}
+
+.view {
+  min-height: 120px;
 }
 
 /* --------------------------------------------------------------------------
-   6. 视图与卡片
+   5. 卡片与栅格
    -------------------------------------------------------------------------- */
-.view {
-  position: relative;
-  z-index: 2;
-  animation: fadeUp 0.4s var(--ease) both;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 .grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
-/* 非对称 Bento：宽卡片占两列 */
 .bento {
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-  /* 每张卡片按自身内容高度排布。
-     默认的 stretch 会让同一行里较矮的卡片被拉高，底部留出大片空白，
-     几张卡片的按钮行因此不在同一水平线上，看起来像错位。 */
   align-items: start;
 }
 
@@ -628,34 +420,18 @@ body {
   grid-column: span 2;
 }
 
-@media (max-width: 760px) {
-  .span-2 {
-    grid-column: span 1;
-  }
-}
-
 .card {
-  position: relative;
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  backdrop-filter: blur(12px);
-  transition: border-color 0.28s var(--ease), transform 0.28s var(--ease),
-    box-shadow 0.28s var(--ease);
-}
-
-.card:hover {
-  border-color: var(--line-2);
-  transform: translateY(-2px);
-  box-shadow: 0 18px 36px -22px var(--acc);
 }
 
 .card > h2 {
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -675,7 +451,7 @@ body {
 }
 
 .empty {
-  padding: 26px 16px;
+  padding: 28px 16px;
   text-align: center;
   color: var(--fg-3);
   font-size: 13px;
@@ -689,7 +465,7 @@ body {
   justify-content: space-between;
   gap: 12px;
   padding: 7px 0;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
 }
 
@@ -711,52 +487,62 @@ body {
 
 /* 进度条 */
 .bar {
-  height: 7px;
+  height: 6px;
   border-radius: 999px;
   background: var(--panel-2);
   overflow: hidden;
-  border: 1px solid var(--line);
 }
 
 .bar > i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--acc), var(--acc-2));
-  transition: width 0.7s var(--ease);
+  background: var(--acc);
+  transition: width 0.4s var(--ease);
 }
 
-/* 标签小片 */
+/* 标签 */
 .tag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 9px;
+  gap: 4px;
+  padding: 1px 7px;
   font-size: 11px;
-  border-radius: 999px;
+  line-height: 1.6;
+  border-radius: 6px;
   border: 1px solid var(--line);
-  background: var(--panel-2);
+  background: transparent;
   color: var(--fg-2);
   white-space: nowrap;
 }
 
 .tag.acc {
   color: var(--acc);
-  border-color: color-mix(in srgb, var(--acc) 45%, transparent);
+  border-color: color-mix(in srgb, var(--acc) 40%, transparent);
 }
 
 .tag.ok {
   color: var(--ok);
-  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
 }
 
 .tag.bad {
   color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  font-size: 11px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  color: var(--fg-2);
 }
 
 /* --------------------------------------------------------------------------
-   7. 会话卡
+   6. 会话卡片
    -------------------------------------------------------------------------- */
 .sessions {
   display: grid;
@@ -769,18 +555,10 @@ body {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
-  backdrop-filter: blur(12px);
-  animation: riseIn 0.45s var(--ease) both;
-  transition: border-color 0.28s var(--ease), box-shadow 0.28s var(--ease);
-}
-
-.session:hover {
-  border-color: var(--line-2);
-  box-shadow: 0 18px 36px -24px var(--acc);
 }
 
 .session.off {
-  opacity: 0.62;
+  opacity: 0.6;
 }
 
 .session.paused {
@@ -792,6 +570,16 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+}
+
+.session-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.session-head > .inline {
+  flex: none;
+  flex-wrap: nowrap;
 }
 
 .session-id {
@@ -817,7 +605,6 @@ body {
   padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--panel-2);
-  border: 1px solid var(--line);
 }
 
 .metric .k {
@@ -838,47 +625,36 @@ body {
 
 .session-actions {
   display: flex;
-  gap: 7px;
+  gap: 6px;
   flex-wrap: wrap;
   padding-top: 11px;
-  border-top: 1px dashed var(--line);
+  border-top: 1px solid var(--line);
 }
 
-/* 倒计时 */
 .countdown {
   font-family: var(--mono);
-  color: var(--acc-2);
+  color: var(--acc);
 }
 
 /* --------------------------------------------------------------------------
-   8. 表格 / 列表
+   7. 列表 / 时间线
    -------------------------------------------------------------------------- */
 .rows {
   display: grid;
-  gap: 9px;
+  gap: 8px;
   max-height: 560px;
   overflow-y: auto;
   padding-right: 4px;
-}
-
-.rows::-webkit-scrollbar {
-  width: 8px;
-}
-
-.rows::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 999px;
 }
 
 .row {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 11px 13px;
+  padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--panel-2);
-  animation: riseIn 0.35s var(--ease) both;
 }
 
 .row-main {
@@ -907,37 +683,28 @@ body {
   flex: none;
 }
 
-/* 时间轴 */
 .timeline {
   position: relative;
+  margin-left: 4px;
   padding-left: 18px;
-}
-
-.timeline::before {
-  content: "";
-  position: absolute;
-  left: 5px;
-  top: 6px;
-  bottom: 6px;
-  width: 1px;
-  background: linear-gradient(var(--line-2), transparent);
+  border-left: 1px solid var(--line);
 }
 
 .tl-item {
   position: relative;
-  padding: 0 0 15px 4px;
+  padding: 0 0 15px 2px;
 }
 
 .tl-item::before {
   content: "";
   position: absolute;
-  left: -17px;
+  left: -21.5px;
   top: 6px;
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--bg);
-  border: 2px solid var(--acc);
+  border: 1.5px solid var(--fg-3);
 }
 
 .tl-item.sent::before {
@@ -961,21 +728,20 @@ body {
 
 .tl-quote {
   margin-top: 6px;
-  padding: 8px 11px;
-  border-left: 2px solid var(--acc);
-  background: color-mix(in srgb, var(--acc) 7%, transparent);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 7px 10px;
+  border-left: 2px solid var(--line-2);
   font-size: 13px;
   word-break: break-word;
+  color: var(--fg-2);
 }
 
 /* --------------------------------------------------------------------------
-   9. 表单
+   8. 表单
    -------------------------------------------------------------------------- */
 .field {
   display: grid;
   gap: 5px;
-  margin-bottom: 11px;
+  margin-bottom: 12px;
 }
 
 .field > label {
@@ -996,19 +762,21 @@ textarea {
   font: inherit;
   font-size: 13px;
   color: var(--fg);
-  background: var(--bg-2);
+  background: var(--panel-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  padding: 8px 11px;
+  padding: 7px 10px;
   width: 100%;
-  transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
+  transition: border-color 0.14s var(--ease), box-shadow 0.14s var(--ease);
 }
 
-input:focus,
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="time"]:focus,
 select:focus,
 textarea:focus {
   outline: none;
-  border-color: var(--line-2);
+  border-color: var(--acc);
   box-shadow: var(--glow);
 }
 
@@ -1026,25 +794,16 @@ input[type="range"] {
 
 .inline {
   display: flex;
-  gap: 9px;
+  gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
 
-/*
- * 默认让子元素平分宽度——这是给「一行几个输入框 / 按钮」用的。
- * min-width:120px 是为了窄屏时元素不要被压成一条线。
- *
- * 但徽章（.tag）不能吃这条规则：它本身只有两三个字，被撑到 120px 后
- * 「群聊 + 生效中」两个就要 240px+，在 340px 宽的会话卡里会被挤出边界
- * （会话卡片头部就是这种情况，表现为右上角的「生效中」错位/溢出）。
- */
 .inline > * {
   flex: 1;
   min-width: 120px;
 }
 
-/* 按钮与徽章按内容宽度排版，不参与平分 */
 .inline > .btn,
 .inline > .tag,
 .inline > .badge {
@@ -1053,25 +812,13 @@ input[type="range"] {
   white-space: nowrap;
 }
 
-/* 会话卡头部右侧的徽章组不该被左侧长 ID 挤出去 */
-.session-head > .inline {
-  flex: none;
-  flex-wrap: nowrap;
-}
-
-/* 会话卡里的群名/群号可能很长，给它收缩的空间，别去挤徽章 */
-.session-head > div:first-child {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
 .switch-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 9px 0;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .switch-line:last-child {
@@ -1089,7 +836,6 @@ input[type="range"] {
   max-width: 46ch;
 }
 
-/* 星期选择 */
 .days {
   display: flex;
   gap: 6px;
@@ -1099,7 +845,7 @@ input[type="range"] {
 .day {
   appearance: none;
   border: 1px solid var(--line);
-  background: var(--panel-2);
+  background: transparent;
   color: var(--fg-2);
   font: inherit;
   font-size: 12px;
@@ -1107,13 +853,19 @@ input[type="range"] {
   height: 30px;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s var(--ease);
+  transition: background 0.14s var(--ease), border-color 0.14s var(--ease),
+    color 0.14s var(--ease);
+}
+
+.day:hover {
+  border-color: var(--line-2);
+  color: var(--fg);
 }
 
 .day.on {
-  background: linear-gradient(100deg, var(--acc), var(--acc-3));
-  color: #17140c;
-  border-color: transparent;
+  background: var(--acc);
+  color: var(--acc-fg);
+  border-color: var(--acc);
   font-weight: 600;
 }
 
@@ -1123,7 +875,7 @@ input[type="range"] {
   align-items: flex-start;
   gap: 10px;
   padding: 9px 0;
-  border-bottom: 1px dashed var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .check:last-child {
@@ -1132,26 +884,28 @@ input[type="range"] {
 
 .check .mark {
   flex: none;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
   display: grid;
   place-items: center;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  margin-top: 1px;
+  margin-top: 2px;
+  border: 1px solid var(--line-2);
+  color: var(--fg-3);
 }
 
 .check.pass .mark {
-  background: color-mix(in srgb, var(--ok) 20%, transparent);
   color: var(--ok);
-  border: 1px solid color-mix(in srgb, var(--ok) 50%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
 }
 
 .check.fail .mark {
-  background: color-mix(in srgb, var(--danger) 20%, transparent);
   color: var(--danger);
-  border: 1px solid color-mix(in srgb, var(--danger) 50%, transparent);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
 }
 
 .check .name {
@@ -1163,111 +917,89 @@ input[type="range"] {
   color: var(--fg-3);
 }
 
-/* 代码块 */
 pre.code {
   margin: 0;
-  padding: 11px 13px;
+  padding: 11px 12px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
-  background: var(--bg-2);
+  background: var(--panel-2);
   font-family: var(--mono);
   font-size: 12px;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-word;
-  color: var(--fg-2);
 }
 
-/* --------------------------------------------------------------------------
-   10. 提示条
-   -------------------------------------------------------------------------- */
+/* 提示横幅 */
 .banner {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  padding: 11px 14px;
+  padding: 10px 12px;
   border-radius: var(--radius-sm);
   font-size: 12.5px;
-  margin-bottom: 13px;
+  margin-bottom: 12px;
   border: 1px solid var(--line);
   background: var(--panel-2);
+  color: var(--fg-2);
 }
 
 .banner.warn {
-  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+  background: color-mix(in srgb, var(--warn) 9%, transparent);
+  color: var(--warn);
 }
 
 .banner.ok {
-  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
-  background: color-mix(in srgb, var(--ok) 9%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 38%, transparent);
+  background: color-mix(in srgb, var(--ok) 8%, transparent);
+  color: var(--ok);
 }
 
 /* --------------------------------------------------------------------------
-   11. Toast
+   9. 轻提示 / 页脚 / 骨架 / 弹窗
    -------------------------------------------------------------------------- */
 .toasts {
   position: fixed;
   right: 20px;
   bottom: 20px;
   display: grid;
-  gap: 9px;
+  gap: 8px;
   z-index: 40;
   max-width: 340px;
 }
 
 .toast {
-  padding: 11px 14px;
+  padding: 10px 13px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--line);
   background: var(--bg-2);
   box-shadow: var(--shadow);
   font-size: 13px;
-  animation: toastIn 0.32s var(--ease) both;
+  color: var(--fg);
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
 }
 
 .toast.ok {
-  border-left: 3px solid var(--ok);
+  border-left: 2px solid var(--ok);
 }
 
 .toast.err {
-  border-left: 3px solid var(--danger);
+  border-left: 2px solid var(--danger);
 }
 
 .toast.info {
-  border-left: 3px solid var(--acc-2);
+  border-left: 2px solid var(--acc-2);
 }
 
 .toast.out {
-  animation: toastOut 0.28s var(--ease) both;
+  opacity: 0;
+  transform: translateY(4px);
 }
 
-@keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateX(24px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes toastOut {
-  to {
-    opacity: 0;
-    transform: translateX(24px) scale(0.96);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   12. 页脚
-   -------------------------------------------------------------------------- */
 .foot {
-  position: relative;
-  z-index: 2;
-  margin-top: 20px;
-  padding-top: 13px;
+  margin-top: 24px;
+  padding-top: 14px;
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
@@ -1277,37 +1009,22 @@ pre.code {
   color: var(--fg-3);
 }
 
-/* --------------------------------------------------------------------------
-   13. 加载骨架
-   -------------------------------------------------------------------------- */
 .skeleton {
   border-radius: var(--radius-sm);
-  background: linear-gradient(
-    100deg,
-    var(--panel-2) 30%,
-    color-mix(in srgb, var(--panel-2) 40%, var(--fg-3) 8%) 50%,
-    var(--panel-2) 70%
-  );
-  background-size: 220% 100%;
-  animation: shimmer 1.5s linear infinite;
-  height: 78px;
+  background: var(--panel-2);
+  animation: skeleton-pulse 1.6s ease-in-out infinite;
 }
 
-@keyframes shimmer {
-  from {
-    background-position: 120% 0;
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
   }
-  to {
-    background-position: -120% 0;
+  50% {
+    opacity: 1;
   }
 }
 
-/* --------------------------------------------------------------------------
-   页面内自绘确认框
-
-   不用原生 confirm()：面板在受限 iframe 里，宿主未授予 allow-modals 时
-   confirm() 会被静默拦掉并返回 false，删除类按钮表现为「点了没反应」。
-   -------------------------------------------------------------------------- */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1316,19 +1033,16 @@ pre.code {
   align-items: center;
   justify-content: center;
   padding: 20px;
-  background: rgba(8, 6, 18, 0.62);
-  backdrop-filter: blur(2px);
-  animation: modal-fade 0.12s ease-out;
+  background: rgba(0, 0, 0, 0.5);
 }
 
 .modal-card {
-  width: min(440px, 100%);
+  width: min(420px, 100%);
   background: var(--bg-2);
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 20px 20px 16px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-  animation: modal-pop 0.14s ease-out;
+  border-radius: 12px;
+  padding: 18px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
 }
 
 .modal-title {
@@ -1340,7 +1054,7 @@ pre.code {
 
 .modal-msg {
   font-size: 13px;
-  line-height: 1.75;
+  line-height: 1.7;
   color: var(--fg-2);
   white-space: pre-line;
 }
@@ -1352,12 +1066,53 @@ pre.code {
   margin-top: 18px;
 }
 
-@keyframes modal-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* 细滚动条 */
+.rows::-webkit-scrollbar {
+  width: 8px;
 }
 
-@keyframes modal-pop {
-  from { opacity: 0; transform: translateY(6px) scale(0.98); }
-  to { opacity: 1; transform: none; }
+.rows::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 999px;
+}
+
+.rows::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--acc) 30%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   10. 响应式与动效偏好
+   -------------------------------------------------------------------------- */
+@media (max-width: 760px) {
+  body {
+    padding: 16px 14px 36px;
+  }
+
+  .span-2 {
+    grid-column: span 1;
+  }
+
+  .sessions {
+    grid-template-columns: 1fr;
+  }
+
+  .toasts {
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

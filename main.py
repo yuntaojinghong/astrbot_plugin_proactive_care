@@ -15,8 +15,10 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import random
+import time
 from typing import Any
 
 from astrbot.api import logger
@@ -27,6 +29,7 @@ from .proactive.config import Config
 from .proactive.context import ContextBuilder, looks_like_question
 from .proactive.filters import IgnoreRule
 from .proactive.generator import TRIGGER_LABELS, Generator
+from .proactive.linkage import Linkage
 from .proactive.llm import LLMClient
 from .proactive.memory import MemoryManager
 from .proactive.sanitize import scrub_request, strip_system_reminders
@@ -35,6 +38,11 @@ from .proactive.store import Store
 from .proactive.textutil import format_ts, humanize_delta, now_ts
 
 PLUGIN_NAME = "astrbot_plugin_proactive_care"
+
+try:
+    from . import __version__ as PLUGIN_VERSION
+except Exception:  # pragma: no cover - 脱离包环境单独加载时
+    PLUGIN_VERSION = ""
 
 # ---- 消息链构造：不同 AstrBot 版本导出的位置不完全一致，逐级降级 ----
 MessageChain: Any = None
@@ -62,12 +70,19 @@ class ProactiveCarePlugin(Star):
         self.cfg = Config(config or {})
         self.rules = IgnoreRule(self.cfg)
 
-        self.store = Store(self._resolve_data_dir())
+        self._data_dir = self._resolve_data_dir()
+        self.store = Store(self._data_dir)
+        # 联动读取端：磐石静默信号 + 自进化风格倾向（两者都是可选增强）
+        self.linkage = Linkage(self.cfg, context, logger)
         self.llm = LLMClient(context, self.cfg, logger)
         self.context_builder = ContextBuilder(self.cfg, self.store)
         self.memory = MemoryManager(self.cfg, self.store, self.llm, self.context_builder, logger)
         self.generator = Generator(self.cfg, self.store, self.memory, self.llm, self.context_builder, logger)
-        self.scheduler = Scheduler(self.cfg, self.store, self.memory, self.generator, self._send, logger)
+        self.generator.linkage = self.linkage
+        self.scheduler = Scheduler(
+            self.cfg, self.store, self.memory, self.generator, self._send, logger,
+            linkage=self.linkage,
+        )
 
         self.web = None
         # 正在等待延迟发声的会话，避免一条消息触发多个并发任务
@@ -97,6 +112,8 @@ class ProactiveCarePlugin(Star):
             await self.scheduler.start()
         except Exception as exc:
             logger.warning(f"[微光] 调度器启动失败: {exc}")
+        # 写一份生态状态快照，供磐石管理中心在拿不到实例时兜底读取
+        self._write_ecosystem_status()
 
     async def terminate(self) -> None:
         try:
@@ -108,6 +125,57 @@ class ProactiveCarePlugin(Star):
         except Exception:
             pass
         logger.info("[微光] 插件已卸载")
+
+    # ==================================================================
+    #  管理中心联动：对外暴露自身状态
+    # ==================================================================
+    def get_ecosystem_status(self) -> dict:
+        """给磐石管理中心读的实时状态（也写入数据目录的 ecosystem_status.json）。"""
+        try:
+            ov = self.store.overview_sync()
+        except Exception:
+            ov = {}
+        running = bool(getattr(self.scheduler, "running", False))
+        enabled = bool(self.cfg.enabled)
+        dry = bool(self.cfg.dry_run)
+        bits = [f"总开关{'开' if enabled else '关'}"]
+        bits.append(f"生效会话 {ov.get('active', 0)}/{ov.get('sessions', 0)}")
+        if ov.get("paused"):
+            bits.append(f"暂停 {ov['paused']} 个")
+        bits.append(f"记忆 {ov.get('memories', 0)} 条")
+        bits.append(f"累计发送 {ov.get('sent_total', 0)} 条")
+        bits.append("演练中" if dry else "演练关")
+        bits.append("调度器运行中" if running else "调度器未运行")
+        return {
+            "name": PLUGIN_NAME,
+            "display": "微光 · 主动关怀",
+            "version": f"v{PLUGIN_VERSION}" if PLUGIN_VERSION else "",
+            "state": "running" if (enabled and running) else ("idle" if enabled else "disabled"),
+            "enabled": enabled,
+            "dry_run": dry,
+            "scheduler_running": running,
+            "sessions": int(ov.get("sessions", 0) or 0),
+            "active_sessions": int(ov.get("active", 0) or 0),
+            "paused": int(ov.get("paused", 0) or 0),
+            "memories": int(ov.get("memories", 0) or 0),
+            "sent_total": int(ov.get("sent_total", 0) or 0),
+            "link": self.linkage.status() if self.linkage is not None else {},
+            "summary": " · ".join(bits),
+            "updated_at": time.time(),
+        }
+
+    def _write_ecosystem_status(self) -> None:
+        """把状态快照写到数据目录（失败只记 debug，不影响主流程）。"""
+        try:
+            folder = getattr(self, "_data_dir", "") or self._resolve_data_dir()
+            os.makedirs(folder, exist_ok=True)
+            path = os.path.join(folder, "ecosystem_status.json")
+            tmp = f"{path}.tmp{os.getpid()}"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                json.dump(self.get_ecosystem_status(), fh, ensure_ascii=False)
+            os.replace(tmp, path)
+        except Exception as exc:
+            logger.debug(f"[微光] 写生态状态快照失败（已忽略）: {exc}")
 
     def _resolve_data_dir(self) -> str:
         """数据一律放在 AstrBot 的 data 目录下，插件更新/重装不会丢。"""
@@ -702,13 +770,15 @@ class ProactiveCarePlugin(Star):
         """面板改完配置后调用，让新规则立刻生效，不用重载插件。"""
         self.cfg = Config(raw if raw is not None else self.cfg.raw)
         self.rules = IgnoreRule(self.cfg)
-        for component in (self.llm, self.context_builder, self.memory, self.generator, self.scheduler):
+        for component in (self.linkage, self.llm, self.context_builder, self.memory,
+                          self.generator, self.scheduler):
             try:
                 component.config = self.cfg
             except Exception:
                 pass
         self.scheduler.generator = self.generator
         self.scheduler.memory = self.memory
+        self._write_ecosystem_status()
 
     def _target_of(self, event: AstrMessageEvent) -> tuple[str, str] | None:
         """返回 (scope, target_id)；不在生效范围则返回 None。"""
