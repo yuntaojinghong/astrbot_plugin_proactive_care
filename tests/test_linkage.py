@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import datetime as _dt
 import json
 import os
 import time
@@ -150,8 +149,6 @@ class _FakeEvolve:
 
 
 def _context_with_evolve(star_cls):
-    holder = {}
-
     class _Ctx:
         def get_registered_star(self, name):
             if name == "astrbot_plugin_self_evolve":
