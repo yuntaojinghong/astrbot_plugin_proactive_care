@@ -116,6 +116,11 @@ class ProactiveCarePlugin(Star):
         self._write_ecosystem_status()
 
     async def terminate(self) -> None:
+        tasks = list(self._instant_tasks)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
         try:
             await self.scheduler.stop()
         except Exception:

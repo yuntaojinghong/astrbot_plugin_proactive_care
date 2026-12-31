@@ -20,6 +20,8 @@ from __future__ import annotations
 import asyncio
 import datetime as _dt
 import random
+import time
+import weakref
 from typing import Any, Awaitable, Callable
 
 from .config import parse_hhmm
@@ -59,7 +61,9 @@ class Scheduler:
         self.bot_id = ""
         self._task: asyncio.Task | None = None
         self._stop: asyncio.Event | None = None
-        self._random_plan: dict[str, list[float]] = {}
+        self._random_plan: dict[tuple, list[float]] = {}
+        # 强引用由正在发送和等待的协程持有，空闲会话无需常驻锁。
+        self._send_locks = weakref.WeakValueDictionary()
         self.tick_count = 0
         self.error_count = 0
         self.last_tick_ts = 0.0
@@ -126,7 +130,6 @@ class Scheduler:
             self.last_tick_ts = now_ts()
             return actions
 
-        moment = _dt.datetime.now()
         try:
             sessions = await self.store.list_sessions()
         except Exception as exc:
@@ -135,7 +138,7 @@ class Scheduler:
 
         for session in sessions:
             try:
-                action = await self._process(session, moment)
+                action = await self._process(session, _dt.datetime.now())
             except Exception as exc:
                 self.error_count += 1
                 self._warn(f"处理会话 {session.get('umo')} 时异常: {exc}")
@@ -185,7 +188,7 @@ class Scheduler:
             return None
 
         trigger, reason, note = picked
-        return await self.fire(session, trigger, reason, note)
+        return await self.fire(session, trigger, reason, note, moment=moment)
 
     # ==================================================================
     #  联动：磐石管理中心的静默信号
@@ -193,7 +196,7 @@ class Scheduler:
     def _linkage_quiet_reason(self, session: dict) -> str:
         """磐石建议本群保持安静时返回原因，否则空串（无联动时恒为空）。"""
         linkage = getattr(self, "linkage", None)
-        if linkage is None:
+        if linkage is None or session.get("scope") == "private":
             return ""
         try:
             target = str(session.get("target_id") or "")
@@ -351,30 +354,31 @@ class Scheduler:
         """
         moment = moment or _dt.datetime.now()
         key = f"{umo}|{moment.strftime('%Y-%m-%d')}"
-        cached = self._random_plan.get(key)
+        cache_key = (key, self.config.quiet_range, self.config.random_range)
+        cached = self._random_plan.get(cache_key)
         if cached is not None:
             return cached
 
         low, high = self.config.random_range
-        if high <= 0:
-            self._random_plan = {key: []}
+        (sh, sm), (eh, em) = self.config.quiet_range
+        start, end = sh * 60 + sm, eh * 60 + em
+        # 把允许发言的时间拼成一段，均匀抽样后再映射回当天的本地时间。
+        # 同日静默留下凌晨和傍晚两段，跨夜静默只留中间一段。
+        if high <= 0 or start == end:
             return []
-
-        (quiet_start_h, quiet_start_m), (quiet_end_h, quiet_end_m) = self.config.quiet_range
-        window_begin = quiet_end_h * 60 + quiet_end_m       # 静默结束 = 可发言起点
-        window_end = quiet_start_h * 60 + quiet_start_m     # 静默开始 = 可发言终点
-        if window_end <= window_begin:
-            self._random_plan = {key: []}
-            return []
-
         rng = random.Random(key)
-        count = rng.randint(low, high)
-        minutes = sorted(rng.uniform(window_begin, window_end) for _ in range(count))
-        midnight = moment.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-        stamps = [midnight + value * 60 for value in minutes]
-
-        # 只保留当天的排期，避免字典无限增长
-        self._random_plan = {key: stamps}
+        midnight = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+        stamps = []
+        for _ in range(rng.randint(low, high)):
+            if start > end:
+                minute = end + rng.random() * (start - end)
+            else:
+                minute = rng.random() * (1440 - end + start)
+                if minute >= start:
+                    minute += end - start
+            stamps.append((midnight + _dt.timedelta(minutes=minute)).timestamp())
+        stamps.sort()
+        self._random_plan = {cache_key: stamps}
         return stamps
 
     # ==================================================================
@@ -435,6 +439,7 @@ class Scheduler:
             f"群友刚发言，按 {probability:.0%} 的概率搭话",
             "顺着刚才那句话自然接一句，像群里一个真人那样搭腔；"
             "不要复述对方的话，不要每句都提问，没话可接就换个轻松的方向",
+            moment=moment,
         )
 
     # ==================================================================
@@ -448,6 +453,7 @@ class Scheduler:
         note: str = "",
         *,
         ignore_guards: bool = False,
+        moment: _dt.datetime | None = None,
     ) -> dict:
         """生成并发送一条主动消息，同时落库、更新会话状态。"""
         umo = session.get("umo") or ""
@@ -461,6 +467,7 @@ class Scheduler:
             "error": "",
         }
 
+        started = time.monotonic()
         outcome = await self.generator.generate(session, trigger, reason, note)
         if not outcome.get("ok"):
             record["error"] = outcome.get("error") or "生成失败"
@@ -476,6 +483,34 @@ class Scheduler:
             record["preview"] = True
             return record
 
+        # 生成可能耗时数秒。所有触发器在同一临界区完成最后检查、发送和记账。
+        async with self._send_locks.setdefault(umo, asyncio.Lock()):
+            latest = await self.store.get_session(umo)
+            if latest is None:
+                record["error"] = "会话已删除"
+                return record
+            if not ignore_guards:
+                # 沿用触发器的时钟，并把生成及等待发送锁耗时计入静默判断。
+                current = (_dt.datetime.now() if moment is None else
+                           moment + _dt.timedelta(seconds=time.monotonic() - started))
+                if (not self.config.enabled or not latest.get("enabled") or latest.get("paused")
+                        or not self._scope_allowed(latest) or self._linkage_quiet_reason(latest)
+                        or in_quiet_hours(current, *self.config.quiet_range)):
+                    record["error"] = "会话状态已改变，已取消发送"
+                    return record
+                if await self.store.count_sent_today(umo) >= self.config.max_per_day:
+                    record["error"] = "已达每日上限"
+                    return record
+                if (float(latest.get("last_proactive_ts") or 0) > float(session.get("last_proactive_ts") or 0)
+                        or (trigger != "instant" and float(latest.get("last_human_ts") or 0)
+                            > float(session.get("last_human_ts") or 0))):
+                    record["error"] = "生成期间已有新消息，已取消发送"
+                    return record
+            return await self._deliver(latest, record)
+
+    async def _deliver(self, session: dict, record: dict) -> dict:
+        umo, trigger = record["umo"], record["trigger"]
+        reason, text = record["reason"], record["content"]
         sent = False
         try:
             sent = bool(await self.sender(umo, text))
@@ -545,6 +580,12 @@ class Scheduler:
             if target.timestamp() <= current:
                 target += _dt.timedelta(days=1)
             return {"eta": target.timestamp(), "why": "静默时段中"}
+
+        quiet_reason = self._linkage_quiet_reason(session)
+        if quiet_reason:
+            return {"eta": None, "why": quiet_reason}
+        if await self.store.count_sent_today(umo) >= self.config.max_per_day:
+            return {"eta": None, "why": "今日发送已达上限"}
 
         candidates: list[tuple[float, str]] = []
 

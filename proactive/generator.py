@@ -112,7 +112,7 @@ class Generator:
             bot_name=self.bot_name, style=self.config.style, scene=scene
         )
         # 联动：如果「自进化」已经在这个群学到稳定的风格倾向，就一起参考
-        if self.linkage is not None:
+        if self.linkage is not None and session.get("scope") != "private":
             try:
                 style_hint = await self.linkage.evolve_style_hint(
                     str(session.get("target_id") or ""), umo

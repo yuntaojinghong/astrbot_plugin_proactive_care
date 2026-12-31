@@ -222,7 +222,7 @@ def test_store_survives_concurrent_writer(tmp_path):
 # ======================================================================
 #  保护五：发送失败不再无限重试（退群后的重试风暴）
 # ======================================================================
-def test_send_failure_stops_retrying(tmp_path):
+def test_send_failure_stops_retrying(tmp_path, monkeypatch):
     """群已退出/解散时，不能每 30 秒重试一次直到永远。
 
     用户反馈：「已经退出的群，微光还在一直重试」。
@@ -231,6 +231,9 @@ def test_send_failure_stops_retrying(tmp_path):
     于是冷却时间恒为 0，每个 tick 都会再试一次。
     现在改为连续失败 ``max_send_failures`` 次后自动暂停该会话。
     """
+    # 这两项测试需要触发实际发送，夜间运行也应处于允许发言的时段。
+    from timekit import freeze_now
+    freeze_now(monkeypatch)
     from proactive.scheduler import Scheduler
     from proactive.textutil import now_ts
 
@@ -285,8 +288,11 @@ def test_send_failure_stops_retrying(tmp_path):
     assert session.get("last_send_error"), "应记录最后一次失败原因"
 
 
-def test_success_resets_failure_counter(tmp_path):
+def test_success_resets_failure_counter(tmp_path, monkeypatch):
     """发送成功一次就该把失败计数清零，避免误停正常群。"""
+    # 这两项测试需要触发实际发送，夜间运行也应处于允许发言的时段。
+    from timekit import freeze_now
+    freeze_now(monkeypatch)
     from proactive.scheduler import Scheduler
     from proactive.textutil import now_ts
 

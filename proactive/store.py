@@ -453,12 +453,12 @@ class Store:
     @_async
     def mark_latest_replied(self, umo: str) -> int:
         """把最近一条还没被回应的主动消息标记为「已回应」。"""
-        row = self._one(
-            "SELECT id FROM history WHERE umo = ? AND answered = 0 ORDER BY ts DESC LIMIT 1", (umo,)
+        # 一次原子更新，只认最近一次真实发送。重复回应不能向前串到更早的消息。
+        return self._write(
+            "UPDATE history SET answered = 1 WHERE answered = 0 AND id = ("
+            "SELECT id FROM history WHERE umo = ? AND sent = 1 ORDER BY ts DESC, id DESC LIMIT 1)",
+            (umo,),
         )
-        if not row:
-            return 0
-        return self._write("UPDATE history SET answered = 1 WHERE id = ?", (int(row["id"]),))
 
     @_async
     def count_sent_today(self, umo: str, ts: float | None = None) -> int:

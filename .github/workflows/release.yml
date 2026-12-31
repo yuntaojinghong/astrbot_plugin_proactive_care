@@ -73,6 +73,8 @@ jobs:
             dist/astrbot_plugin_proactive_care.tar.gz
           generate_release_notes: true
           body: |
+            发送前按会话复查配额和消息状态，避免空闲唤醒与即时搭话重复发送。修复白天静默时随机计划为空、失败记录被计为已回应的问题。会话面板显示联动静默原因。
+
             ## 安装
 
             解压后把 `astrbot_plugin_proactive_care` 整个文件夹放进 `AstrBot/data/plugins/`，
