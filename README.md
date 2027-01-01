@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" width="80" height="80" alt="微光">
+
 # 微光 · 主动关怀
 
 > 让机器人学会先开口。群聊安静太久、话题断在半截、或者今天还没人说话时，它会结合这个群**真实聊过的内容**与**长期记忆**，说一句自然的话——不是群发模板。
@@ -10,6 +12,17 @@
 **宣传页与效果演示**：<https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/>
 
 ---
+
+
+## v1.5.0 更新
+
+增加每日静默时间轴、会话筛选和演练提示。刷新当前页时重新获取会话与计划，切换标签后忽略过期结果。宿主保存配置报错时恢复原配置并显示失败原因。
+
+[项目主页](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/) · [详细指南](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/guide.html) · [下载插件 ZIP](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.5.0/astrbot_plugin_proactive_care.zip) · [版本记录](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.5.0)
+
+![微光控制台，模拟数据](docs/panel.png)
+
+时间轴按插件配置展示每天的静默段，斜纹部分代表静默，亮色部分仍受每日限额、会话冷却和磐石联动限制。演练模式不发送，生成预览可能调用模型。
 
 ## 它解决的是什么问题
 

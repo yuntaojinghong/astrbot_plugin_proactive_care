@@ -112,24 +112,23 @@ class PanelService:
             raise ValueError("配置内容格式不正确")
 
         plugin = self.plugin
-        raw = plugin._raw_config if plugin._raw_config is not None else {}
-        # 深合并，避免「只改 trigger.idle_minutes」把整个 trigger 分组冲掉
-        merged_raw = _deep_merge_dict(dict(raw), payload)
+        raw = plugin._raw_config
+        if raw is None:
+            raise ValueError("宿主没有提供可保存的配置")
+        previous = dict(raw)
+        merged_raw = _deep_merge_dict(dict(previous), payload)
         try:
             raw.clear()
             raw.update(merged_raw)
-        except Exception:
-            raw = merged_raw
-            plugin._raw_config = raw
-
-        plugin.reload_runtime_config(raw)
-
-        saver = getattr(raw, "save_config", None)
-        if callable(saver):
-            try:
-                saver()
-            except Exception:
-                pass
+            plugin.reload_runtime_config(raw)
+            saver = getattr(raw, "save_config", None)
+            if callable(saver) and saver() is False:
+                raise OSError("save_config returned False")
+        except Exception as exc:
+            raw.clear()
+            raw.update(previous)
+            plugin.reload_runtime_config(raw)
+            raise ValueError("保存失败，已恢复原配置，请检查配置目录权限") from exc
         return {"config": self.cfg.as_dict(), "warnings": list(plugin.cfg.warnings)}
 
     # ==================================================================

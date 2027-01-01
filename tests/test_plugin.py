@@ -487,3 +487,22 @@ def test_scheduler_start_stop(plugin):
     running, stopped = run(scenario())
     assert running is True
     assert stopped is False
+
+
+def test_panel_save_failure_rolls_back(plugin):
+    import pytest
+    from astrbot_plugin_proactive_care.web.service import PanelService
+
+    instance, _ = plugin
+
+    class HostConfig(dict):
+        def save_config(self):
+            raise OSError("read only")
+
+    raw = instance._raw_config = HostConfig(instance._raw_config)
+    old_enabled = instance.cfg.enabled
+    with pytest.raises(ValueError, match="保存失败"):
+        asyncio.run(PanelService(instance).update_config({"basic": {"enabled": not old_enabled}}))
+    assert instance.cfg.enabled == old_enabled
+    assert instance._raw_config is raw
+    assert instance.scheduler.config is instance.cfg

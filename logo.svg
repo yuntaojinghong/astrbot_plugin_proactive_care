@@ -1,41 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="微光">
-  <defs>
-    <linearGradient id="w-bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1B140B"/>
-      <stop offset=".55" stop-color="#100F12"/>
-      <stop offset="1" stop-color="#090A0E"/>
-    </linearGradient>
-    <radialGradient id="w-halo" cx=".66" cy=".24" r=".72">
-      <stop offset="0" stop-color="#F2A33C" stop-opacity=".42"/>
-      <stop offset=".55" stop-color="#F2A33C" stop-opacity=".10"/>
-      <stop offset="1" stop-color="#F2A33C" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="w-halo2" cx=".08" cy=".96" r=".62">
-      <stop offset="0" stop-color="#F2A33C" stop-opacity=".16"/>
-      <stop offset="1" stop-color="#F2A33C" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="w-spark" x1=".3" y1="0" x2=".7" y2="1">
-      <stop offset="0" stop-color="#FFE8A6"/>
-      <stop offset=".5" stop-color="#F9B450"/>
-      <stop offset="1" stop-color="#EC8B1A"/>
-    </linearGradient>
-    <filter id="w-glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="10"/>
-    </filter>
-    <filter id="w-glow-s" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="5"/>
-    </filter>
-  </defs>
-  <rect x="1" y="1" width="254" height="254" rx="56" fill="url(#w-bg)"/>
-  <rect x="1" y="1" width="254" height="254" rx="56" fill="url(#w-halo)"/>
-  <rect x="1" y="1" width="254" height="254" rx="56" fill="url(#w-halo2)"/>
-  <g transform="rotate(-28.0 128 128)">
-    <ellipse cx="128.0" cy="128.0" rx="106.0" ry="38.0" fill="none" stroke="#F2A33C" stroke-opacity=".55" stroke-width="5.0"/>
-    <ellipse cx="128.0" cy="128.0" rx="106.0" ry="38.0" fill="none" stroke="#FFD27A" stroke-opacity=".35" stroke-width="1.4"/>
-  </g>
-  <path d="M188.0 122.0 Q131.7 129.7 124.0 186.0 Q116.3 129.7 60.0 122.0 Q116.3 114.3 124.0 58.0 Q131.7 114.3 188.0 122.0 Z" fill="#FFAE3D" opacity=".7" filter="url(#w-glow)"/>
-  <path d="M188.0 122.0 Q131.7 129.7 124.0 186.0 Q116.3 129.7 60.0 122.0 Q116.3 114.3 124.0 58.0 Q131.7 114.3 188.0 122.0 Z" fill="url(#w-spark)"/>
-  <path d="M219.0 60.0 Q200.5 62.5 198.0 81.0 Q195.5 62.5 177.0 60.0 Q195.5 57.5 198.0 39.0 Q200.5 57.5 219.0 60.0 Z" fill="#FFC66B" opacity=".8" filter="url(#w-glow-s)"/>
-  <path d="M219.0 60.0 Q200.5 62.5 198.0 81.0 Q195.5 62.5 177.0 60.0 Q195.5 57.5 198.0 39.0 Q200.5 57.5 219.0 60.0 Z" fill="#FFE096"/>
-  <rect x="1" y="1" width="254" height="254" rx="56" fill="none" stroke="#FFFFFF" stroke-opacity=".11" stroke-width="2"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="256" height="256">
+<defs><linearGradient id="ground" x1=".22" x2=".72" y2="1"><stop stop-color="#ed8136"/><stop offset="1" stop-color="#50201b"/></linearGradient></defs>
+<rect x="1" y="1" width="126" height="126" rx="32" fill="url(#ground)"/>
+<rect x="3" y="3" width="122" height="122" rx="30" stroke="#ffc264" stroke-opacity=".35" stroke-width="2" fill="none"/>
+<g transform="translate(6.4 6.4) scale(.9)"><path fill="#fff4cf" d="M64 12C71 48 81 57 116 64 81 71 71 81 64 116 57 81 47 71 12 64 47 57 57 48 64 12"/>
+<path fill="#ff913e" d="m64 43 6 15 15 6-15 6-6 15-6-15-15-6 15-6z"/>
+<path fill="#fff" d="M21 29 33 33 37 45 41 33 53 29 41 25 37 13 33 25Z"/>
+<path d="M89 29a41 41 0 0 1 13 17M39 99a41 41 0 0 1-13-17" stroke="#ffc968" stroke-width="6" fill="none" stroke-linecap="round"/></g></svg>

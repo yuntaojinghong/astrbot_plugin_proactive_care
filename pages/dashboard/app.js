@@ -173,6 +173,7 @@ const TABS = [
 async function loadBootstrap() {
   const data = await api("bootstrap");
   state.overview = data.overview || {};
+  if ($("#edition")) $("#edition").textContent = data.version || "";
   state.config = data.config || {};
   state.warnings = data.warnings || [];
   state.providers = data.providers || [];
@@ -181,27 +182,35 @@ async function loadBootstrap() {
   renderAll();
 }
 
+let tabRequest = 0;
 async function loadTab(force = false) {
+  const seq = ++tabRequest;
   const tab = state.tab;
   if (tab === "sessions" || tab === "overview") {
     const data = await api("sessions");
+    if (seq !== tabRequest || tab !== state.tab) return;
     state.sessions = data.sessions || [];
   }
   if (tab === "memory") {
     const data = await api("memories", { umo: state.filterUmo, q: state.memoryQuery, limit: 300 });
+    if (seq !== tabRequest || tab !== state.tab) return;
     state.memories = data.memories || [];
   }
   if (tab === "history") {
     const data = await api("history", { umo: state.filterUmo, limit: 120 });
+    if (seq !== tabRequest || tab !== state.tab) return;
     state.history = data.history || [];
   }
-  if (tab === "schedule") {
-    const data = await api("schedules", { umo: state.filterUmo });
+  if (tab === "schedule" || tab === "overview") {
+    const data = await api("schedules", { umo: tab === "overview" ? "" : state.filterUmo });
+    if (seq !== tabRequest || tab !== state.tab) return;
     state.schedules = data.schedules || [];
   }
   if (tab === "overview") {
     await refreshOverview();
+    if (seq !== tabRequest || tab !== state.tab) return;
     const data = await api("diagnostics");
+    if (seq !== tabRequest || tab !== state.tab) return;
     state.checks = data.checks || [];
     state.scheduler = data.scheduler || state.scheduler;
   }
@@ -302,6 +311,17 @@ function warningBanner() {
 function viewOverview() {
   const o = state.overview;
   const sched = state.scheduler || {};
+  const quiet = state.limits.quiet || {};
+  const clock = pair => (pair || []).map(n => String(n).padStart(2,"0")).join(":");
+  const minutes = pair => pair && pair.length === 2 ? Number(pair[0]) * 60 + Number(pair[1]) : NaN;
+  const from = minutes(quiet.start), to = minutes(quiet.end);
+  const intervals = from < to ? [[from,to]] : [[0,to],[from,1440]];
+  const schedule = Number.isFinite(from + to) ?
+    `<section class="day-plan">
+       <div><b>每日静默</b><span>${from === to ? "全天" : esc(clock(quiet.start) + " – " + clock(quiet.end))}</span></div>
+       <div class="day-track">${intervals.map(([a,b]) => `<i style="left:${100*a/1440}%;width:${100*(b-a)/1440}%"></i>`).join("")}</div>
+       <div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+     </section>` : "";
   const triggers = [
     ["空闲唤醒", state.config?.trigger?.idle_enable, state.config?.trigger?.idle_minutes, "分钟"],
     ["话题追问", state.config?.trigger?.followup_enable, state.config?.trigger?.followup_minutes, "分钟"],
@@ -322,12 +342,13 @@ function viewOverview() {
 
   return `
     ${warningBanner()}
-    ${
-      o.enabled
-        ? `<div class="banner ok"><strong>已开启</strong><div>微光会在满足条件时主动开口。想先看效果不想真的发出去，可以在「设置」里打开演练模式。</div></div>`
-        : `<div class="banner"><strong>尚未开启</strong><div>总开关关闭中。打开开关，并确认「生效群号列表」里已经填了群号，微光才会说话。</div></div>`
-    }
-
+    <section class="care-hero">
+      <div><h2>${!o.enabled ? "主动关怀已关闭" : o.dry_run || sched.dry_run ? "演练中，消息不会发出" :
+        !sched.running ? "调度器未运行" : "主动关怀已开启"}</h2>
+      <p>${!o.enabled ? "先确认生效群，再开启主动消息。" :
+        "每日上限 " + esc(state.limits.max_per_day ?? "—") + " 条 · 冷却 " + esc(state.limits.cooldown_minutes ?? "—") + " 分钟"}</p></div>
+      ${schedule}
+    </section>
     <div class="grid bento">
       <div class="card span-2">
         <h2>调度器 <span class="hint">每 ${esc(sched.tick_seconds ?? 30)} 秒走一遍判定</span></h2>
@@ -428,7 +449,10 @@ function viewSessions() {
     </div>`;
   }
 
-  return `<div class="sessions">
+  return `<div class="session-tools">
+    <input type="search" id="session-search" placeholder="搜索会话名或编号" aria-label="搜索会话">
+    <select id="session-kind" aria-label="状态筛选"><option value="">全部状态</option><option value="on">生效中</option><option value="paused">已暂停</option><option value="off">已关闭</option></select>
+    <span id="session-total" aria-live="polite">${state.sessions.length} 个会话</span></div><div class="sessions">
     ${state.sessions
       .map((item) => {
         const statusTag = item.paused
@@ -990,8 +1014,15 @@ async function saveControl(node) {
   const path = node.dataset.cfg;
   if (!path) return;
   const value = readControl(node);
+  node.disabled = true;
   const result = await guard(() => post("config", buildPatch(path, value)));
-  if (!result) return;
+  node.disabled = false;
+  if (!result) {
+    const previous = path.split(".").reduce((obj,k) => obj?.[k], state.config);
+    if (node.type === "checkbox") node.checked = !!previous;
+    else node.value = Array.isArray(previous) ? previous.join("\n") : previous ?? "";
+    return;
+  }
   state.config = result.config || state.config;
   state.warnings = result.warnings || [];
   await refreshOverview();
@@ -999,7 +1030,7 @@ async function saveControl(node) {
   renderStats();
   renderTopbar();
   const card = node.closest(".card");
-  if (state.tab === "overview" && card) loadTab(true);
+  if (state.tab === "overview" && card) await guard(() => loadTab(true));
 }
 
 /* --------------------------------------------------------------------------
@@ -1043,7 +1074,7 @@ async function onAction(event) {
     node.disabled = false;
     state.busy = false;
     if (result && reload) {
-      await loadTab(true);
+      await guard(() => loadTab(true));
     }
     return result;
   };
@@ -1294,7 +1325,10 @@ async function boot() {
   });
 
   $("#master-switch").addEventListener("change", async (event) => {
-    const result = await guard(() => post("config", { basic: { enabled: event.target.checked } }));
+    const toggle = event.target;
+    toggle.disabled = true;
+    const result = await guard(() => post("config", { basic: { enabled: toggle.checked } }));
+    toggle.disabled = false;
     if (!result) {
       event.target.checked = !event.target.checked;
       return;
@@ -1305,8 +1339,26 @@ async function boot() {
     renderAll();
   });
 
+  $("#view").addEventListener("input", event => {
+    if (!event.target.closest(".session-tools")) return;
+    const word = $("#session-search").value.trim().toLowerCase();
+    const kind = $("#session-kind").value;
+    let count = 0;
+    document.querySelectorAll(".sessions .session").forEach((card, i) => {
+      const row = state.sessions[i];
+      const status = row.paused ? "paused" : row.enabled ? "on" : "off";
+      card.hidden = !!((kind && kind !== status) ||
+        ![row.umo,row.name,row.target_id].join(" ").toLowerCase().includes(word));
+      if (!card.hidden) count++;
+    });
+    $("#session-total").textContent = count ? count + " 个会话" : "没有匹配的会话";
+  });
+
   $("#btn-refresh").addEventListener("click", async () => {
-    await guard(() => loadBootstrap(), "已刷新");
+    const button = $("#btn-refresh");
+    button.disabled = true;
+    await guard(async () => { await loadBootstrap(); await loadTab(true); }, "已刷新");
+    button.disabled = false;
   });
 
   $("#view").innerHTML = '<div class="skeleton"></div>';
