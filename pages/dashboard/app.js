@@ -297,6 +297,7 @@ function renderView() {
     settings: viewSettings,
   };
   view.innerHTML = (map[state.tab] || viewOverview)();
+  if (state.tab === "settings") organizeSettings(view);
 }
 
 function warningBanner() {
@@ -800,6 +801,59 @@ function toggleLine(label, key, value, sub = "") {
   </div>`;
 }
 
+function organizeSettings(view) {
+  const list=view.querySelector(".bento");
+  list.classList.add("careSettings");
+  const finder=document.createElement("input");
+  finder.type="search";
+  finder.placeholder="搜索设置，如回复、白名单、静默";
+  finder.setAttribute("aria-label","查找设置");
+  const note=document.createElement("p");
+  note.className="section-note";
+  note.textContent="修改后自动保存";
+  list.before(finder,note);
+  const groups=[...list.children].map((card,i)=>{
+    const heading=card.querySelector("h2");
+    const section=document.createElement("details");
+    section.className="card";
+    section.open=!i;
+    const title=document.createElement("summary");
+    const keys=[...card.querySelectorAll("[data-cfg]")];
+    title.textContent=heading.firstChild.textContent.trim()+"  ·  "+keys.length+" 项";
+    heading.remove();
+    card.replaceWith(section);
+    section.append(title,...card.childNodes);
+    keys.forEach(input=>{
+      const line=input.closest(".field,.switch-line");
+      const label=line?.querySelector("label,.label");
+      if(label)input.setAttribute("aria-label",label.textContent);
+    });
+    return {section,keys,title};
+  });
+  finder.oninput=()=>{
+    const q=finder.value.trim().toLowerCase();
+    let found=0;
+    groups.forEach(({section,keys,title},i)=>{
+      const match=title.textContent.toLowerCase().includes(q);
+      let count=0;
+      for(const input of keys){
+        const line=input.closest(".field,.switch-line");
+        const show=match||(input.dataset.cfg+" "+line.textContent).toLowerCase().includes(q);
+        line.hidden=!show;
+        if(show)count++;
+      }
+      section.hidden=!count;
+      section.open=q?!!count:!i;
+      found+=count;
+    });
+    note.textContent=q?"匹配 "+found+" 项 · 修改后自动保存":"修改后自动保存";
+  };
+}
+
+function listText(value, separator=",") {
+  return Array.isArray(value) ? value.join(separator) : String(value??"");
+}
+
 function viewSettings() {
   const c = state.config || {};
   const basic = c.basic || {};
@@ -810,9 +864,12 @@ function viewSettings() {
   const mem = c.memory || {};
   const llm = c.llm || {};
   const adv = c.advanced || {};
+  const eco = c.ecosystem || {};
 
   const providerOptions = [
     `<option value="" ${!llm.provider_id ? "selected" : ""}>跟随会话默认模型</option>`,
+    ...(llm.provider_id && !state.providers.some(p=>p.id===llm.provider_id)
+      ? [`<option selected value="${esc(llm.provider_id)}">${esc(llm.provider_id)}（当前不可用）</option>`] : []),
     ...state.providers.map(
       (item) =>
         `<option value="${esc(item.id)}" ${llm.provider_id === item.id ? "selected" : ""}>${esc(item.label)}</option>`
@@ -827,11 +884,17 @@ function viewSettings() {
         <div class="field" style="margin-top:12px">
           <label>生效群号列表</label>
           <input type="text" data-cfg="basic.group_whitelist" data-kind="list"
-            value="${esc((basic.group_whitelist || []).join(","))}"
+            value="${esc(listText(basic.group_whitelist,","))}"
             placeholder="1001,1002 或填 all" />
           <span class="note">留空表示不生效；填 all 表示所有群。建议先只填一个测试群。</span>
         </div>
         ${toggleLine("允许私聊主动发消息", "basic.enable_private", basic.enable_private, "关闭时插件完全不读取私聊内容")}
+        <div class="field">
+          <label>私聊白名单</label>
+          <input type="text" data-cfg="basic.private_whitelist" data-kind="list"
+            value="${esc(listText(basic.private_whitelist,","))}" placeholder="用户 ID，多个用逗号分隔" />
+          <span class="note">开启私聊后，白名单留空允许所有用户。</span>
+        </div>
       </div>
 
       <div class="card span-2">
@@ -845,17 +908,16 @@ function viewSettings() {
         <div class="field" style="margin-top:12px">
           <label>匿名昵称池</label>
           <input type="text" data-cfg="isolation.ignore_nicknames" data-kind="list"
-            value="${esc((iso.ignore_nicknames || []).join(","))}"
+            value="${esc(listText(iso.ignore_nicknames,","))}"
             placeholder="番茄,苹果,橘子" />
           <span class="note">填你树洞插件里设置的昵称池，命中即跳过。</span>
         </div>
         <div class="field">
           <label>忽略正则</label>
-          <input type="text" data-cfg="isolation.ignore_patterns" data-kind="list"
-            value="${esc((iso.ignore_patterns || []).join(","))}"
-            placeholder="^【.{1,8}】" />
-          <span class="note">留空时按内置规则识别「【昵称】正文」格式。</span>
+          <textarea data-cfg="isolation.ignore_patterns" data-kind="lines" rows="3" placeholder="^【.{1,8}】">${esc(listText(iso.ignore_patterns,"\n"))}</textarea>
+          <span class="note">每行一条正则，保留逗号和空格。</span>
         </div>
+        ${toggleLine("启用内置过滤规则","isolation.ignore_builtin",iso.ignore_builtin,"跳过匿名转述等格式的消息")}
         ${toggleLine("忽略以 / 开头的指令消息", "isolation.ignore_commands", iso.ignore_commands)}
       </div>
 
@@ -913,6 +975,7 @@ function viewSettings() {
           ${field("延迟下限", "trigger.instant_delay_min", trg.instant_delay_min ?? 2, "秒", "number", 'min="0"')}
           ${field("延迟上限", "trigger.instant_delay_max", trg.instant_delay_max ?? 8, "秒，实际在这个区间里随机", "number", 'min="0"')}
         </div>
+        ${field("正常回复后的静默时间","trigger.instant_reply_guard_seconds",trg.instant_reply_guard_seconds??90,"秒，0 关闭计时。被 @、引用或已正常回复时仍会取消排队的搭话。","number",'min="0" max="3600"')}
         <p class="section-note">
           即时搭话不看「距最后一条真人消息的最短间隔」——它就是要在大家聊天的时候接话。
           想让某个群更热闹或更安静，可以到「会话」页给那个群单独设概率。
@@ -929,17 +992,21 @@ function viewSettings() {
         ${field("两次主动消息的最小间隔", "guard.cooldown_minutes", guard.cooldown_minutes, "分钟", "number", 'min="0"')}
         ${field("距最后一条真人消息的最短间隔", "guard.min_human_gap_minutes", guard.min_human_gap_minutes, "分钟，防止大家在聊天时机器人硬插话", "number", 'min="0"')}
         ${field("多久之内有人说话算「被回应」", "guard.reply_window_minutes", guard.reply_window_minutes, "分钟", "number", 'min="1"')}
+        ${field("连续发送失败后暂停","guard.max_send_failures",guard.max_send_failures,"次","number",'min="1" max="100"')}
         ${field("连续无回应多少次后自动闭嘴", "guard.unanswered_pause", guard.unanswered_pause, "次，达到后该群自动暂停", "number", 'min="1"')}
       </div>
 
       <div class="card span-2">
         <h2>上下文与记忆</h2>
-        ${field("参考最近多少条消息", "context.context_messages", ctx.context_messages, "条", "number", 'min="4"')}
-        ${field("上下文有效期", "context.context_max_age_minutes", ctx.context_max_age_minutes, "分钟，太旧的历史不会硬拉回来", "number", 'min="30"')}
+        ${field("参考最近多少条消息", "context.context_messages", ctx.context_messages, "条", "number", 'min="2" max="200"')}
+        ${field("上下文有效期", "context.context_max_age_minutes", ctx.context_max_age_minutes, "分钟，太旧的历史不会硬拉回来", "number", 'min="1"')}
         ${toggleLine("把主动消息回写进对话上下文", "context.inject_into_context", ctx.inject_into_context, "开启后群友回复这条消息时，机器人记得自己说过什么")}
         ${toggleLine("启用长期记忆", "memory.enable", mem.enable)}
-        ${field("每积累多少条消息抽取一次记忆", "memory.extract_every", mem.extract_every, "条，每次抽取会调用一次模型", "number", 'min="5"')}
+        ${field("每积累多少条消息抽取一次记忆", "memory.extract_every", mem.extract_every, "条，每次抽取会调用一次模型", "number", 'min="1"')}
         ${field("生成时最多注入多少条记忆", "memory.max_inject", mem.max_inject, "条", "number", 'min="0"')}
+        ${field("记忆提取最小间隔","memory.extract_min_interval",mem.extract_min_interval,"秒","number",'min="0" max="86400"')}
+        ${field("每次最多读取消息","memory.extract_max_messages",mem.extract_max_messages,"条","number",'min="5" max="500"')}
+        ${toggleLine("自动清理过期记忆","memory.auto_cleanup",mem.auto_cleanup)}
         ${field("记忆半衰期", "memory.decay_days", mem.decay_days, "天，越久远的记忆排序越靠后，0 表示不衰减", "number", 'min="0"')}
       </div>
 
@@ -955,10 +1022,15 @@ function viewSettings() {
           <textarea data-cfg="llm.style">${esc(llm.style)}</textarea>
           <span class="note">写给模型的风格指令，可以按你的群氛围自由改。</span>
         </div>
-        ${field("生成文案长度上限", "llm.max_chars", llm.max_chars, "字", "number", 'min="10"')}
+        ${field("生成文案长度上限", "llm.max_chars", llm.max_chars, "字", "number", 'min="5" max="2000"')}
         ${field("随机度", "llm.temperature", llm.temperature, "越高越活泼", "number", 'min="0" max="2" step="0.1"')}
       </div>
 
+      <div class="card span-2">
+        <h2>插件联动</h2>
+        ${toggleLine("遵守磐石的静默设置","ecosystem.link_panshi_quiet",eco.link_panshi_quiet)}
+        ${toggleLine("使用自进化学习的风格","ecosystem.link_evolve_style",eco.link_evolve_style)}
+      </div>
       <div class="card span-2">
         <h2>高级</h2>
         ${field("调度轮询间隔", "advanced.tick_seconds", adv.tick_seconds, "秒，轮询不消耗模型额度", "number", 'min="10"')}
@@ -996,6 +1068,7 @@ function buildPatch(path, value) {
 function readControl(node) {
   const kind = node.dataset.kind;
   if (kind === "bool") return node.checked;
+  if (kind === "lines") return node.value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean);
   if (kind === "list") {
     return node.value
       .split(/[,，\s]+/)
@@ -1013,6 +1086,10 @@ function readControl(node) {
 async function saveControl(node) {
   const path = node.dataset.cfg;
   if (!path) return;
+  if (node.type==="number" || node.type==="time") {
+    node.required=true;
+    if(!node.reportValidity())return;
+  }
   const value = readControl(node);
   node.disabled = true;
   const result = await guard(() => post("config", buildPatch(path, value)));
@@ -1020,7 +1097,7 @@ async function saveControl(node) {
   if (!result) {
     const previous = path.split(".").reduce((obj,k) => obj?.[k], state.config);
     if (node.type === "checkbox") node.checked = !!previous;
-    else node.value = Array.isArray(previous) ? previous.join("\n") : previous ?? "";
+    else node.value = Array.isArray(previous) ? previous.join(node.dataset.kind==="lines"?"\n":",") : previous ?? "";
     return;
   }
   state.config = result.config || state.config;
@@ -1086,6 +1163,8 @@ async function onAction(event) {
       $("#view").innerHTML = '<div class="skeleton"></div>';
       await guard(() => loadTab(true));
       renderView();
+      if (state.tab === "settings" && window.innerWidth < 920)
+        $("#tabs").scrollIntoView?.({block:"start"});
       break;
 
     case "tick":

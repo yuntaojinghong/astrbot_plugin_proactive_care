@@ -8,6 +8,10 @@
 from __future__ import annotations
 
 import json
+import math
+import re
+
+from ..proactive.config import schema_defaults
 from typing import Any
 
 from ..proactive.textutil import format_ts, humanize_delta, normalize, now_ts
@@ -113,7 +117,8 @@ class PanelService:
 
         plugin = self.plugin
         raw = plugin._raw_config
-        if raw is None:
+        _validate_settings(payload)
+        if not callable(getattr(raw, "save_config", None)):
             raise ValueError("宿主没有提供可保存的配置")
         previous = dict(raw)
         merged_raw = _deep_merge_dict(dict(previous), payload)
@@ -453,6 +458,45 @@ def _load_json(raw: Any) -> dict:
     except (TypeError, ValueError):
         return {}
     return loaded if isinstance(loaded, dict) else {}
+
+
+def _validate_settings(payload):
+    """Accept only known fields and values that will survive runtime normalization."""
+    defaults = schema_defaults()
+    limits = {
+        "context_messages": (2, 200), "random_min_per_day": (0, 20), "random_max_per_day": (0, 20),
+        "instant_probability": (0, 100), "instant_delay_min": (0, 600), "instant_delay_max": (0, 600),
+        "instant_cooldown_seconds": (0, 86400), "instant_reply_guard_seconds": (0, 3600),
+        "max_per_day": (1, 100), "max_send_failures": (1, 100), "extract_min_interval": (0, 86400),
+        "extract_max_messages": (5, 500), "max_inject": (0, 50), "max_chars": (5, 2000),
+        "temperature": (0, 2), "tick_seconds": (10, 600),
+        **{k: (0, 2147483647) for k in ("cooldown_minutes", "min_human_gap_minutes", "decay_days")},
+    }
+    for group, patch in payload.items():
+        if group not in defaults or not isinstance(patch, dict) or not patch:
+            raise ValueError("设置分组无效")
+        for key, value in patch.items():
+            if key not in defaults[group]:
+                raise ValueError("未知设置项")
+            expected = type(defaults[group][key])
+            if type(value) is not expected and not (expected is float and type(value) is int):
+                raise ValueError("设置值类型不匹配")
+            if expected in (int, float):
+                lo, hi = limits.get(key, (1, 2147483647))
+                if not lo <= value <= hi or not math.isfinite(value):
+                    raise ValueError(f"数值范围为 {lo} 至 {hi}")
+            if expected is list and not all(isinstance(v, str) for v in value):
+                raise ValueError("列表只能包含文本")
+            if key in ("quiet_start", "quiet_end") and not re.fullmatch(r"(?:[01]?\d|2[0-3]):[0-5]\d", value):
+                raise ValueError("请填写 24 小时时间")
+            if key == "log_level" and value not in ("debug", "info", "warning", "error"):
+                raise ValueError("日志级别无效")
+            if key == "ignore_patterns":
+                try:
+                    for line in value:
+                        re.compile(line)
+                except (re.error, OverflowError, RecursionError) as exc:
+                    raise ValueError("过滤规则格式有误，请每行填写一条正则") from exc
 
 
 def _deep_merge_dict(base: dict, override: dict) -> dict:

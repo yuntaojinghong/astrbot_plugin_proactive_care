@@ -1235,3 +1235,10 @@ body {max-width:1420px;padding:18px}
 
 @media(min-width:721px){.signal:before{mask-image:linear-gradient(to left,#000 0,#000 235px,transparent 500px)}}
 .walkthrough .exchange .outgoing{border-left:3px solid var(--key)}
+
+#view .careSettings{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.careSettings summary{font-size:15px;cursor:pointer;font-weight:650;list-style-position:inside}
+.careSettings details[open] summary{margin-bottom:15px;color:var(--key)}
+.careSettings [hidden]{display:none!important}
+#view>input[type=search]{width:100%;padding:12px;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:10px;font:inherit}
+.careSettings .inline{flex-wrap:wrap}

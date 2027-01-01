@@ -506,3 +506,71 @@ def test_panel_save_failure_rolls_back(plugin):
     assert instance.cfg.enabled == old_enabled
     assert instance._raw_config is raw
     assert instance.scheduler.config is instance.cfg
+
+
+def test_real_wakeup_and_quote_do_not_trigger_instant(plugin):
+    instance, _ = plugin
+    event = make_event()
+    event.is_at_or_wake_command = False
+    event.is_wake = True
+    assert not instance._was_addressed(event)
+    event.is_at_or_wake_command = True
+    assert instance._was_addressed(event)
+    event.is_at_or_wake_command = False
+    for kind, field in [("At", "qq"), ("Reply", "sender_id")]:
+        event.get_messages = lambda: [type(kind, (), {field: 777})()]
+        assert instance._was_addressed(event)
+
+
+def test_instant_cancelled_during_normal_reply(plugin):
+    from unittest.mock import AsyncMock
+    import time
+    instance, _ = plugin
+
+    async def scenario():
+        await instance.store.ensure_session(UMO, "group", "1001")
+        instance.reload_runtime_config({"trigger":{"instant_delay_min":0, "instant_delay_max":0}})
+        instance.scheduler.try_instant = AsyncMock()
+        instance._instant_pending.add(UMO)
+        await instance.store.update_session(UMO, enabled=1, last_human_ts=time.time())
+        await instance.on_message_sent(make_event())
+        assert UMO in instance.scheduler.interrupted
+        await instance._instant_later(UMO)
+        assert not instance._instant_pending and not instance.scheduler.interrupted
+        instance.scheduler.try_instant.assert_not_awaited()
+        await instance._instant_later(UMO)
+        instance.scheduler.try_instant.assert_awaited_once()
+
+    run(scenario())
+
+
+def test_complete_panel_patch_and_rollback(plugin):
+    from astrbot_plugin_proactive_care.web.service import PanelService
+    import pytest
+
+    class Config(dict):
+        fail = False
+        def save_config(self):
+            return not self.fail
+
+    instance, _ = plugin
+    raw = instance._raw_config = Config(instance._raw_config)
+    service = PanelService(instance)
+    patch = {"trigger": {"instant_reply_guard_seconds": 25}, "basic":{"private_whitelist":["9"]},
+             "isolation":{"ignore_patterns":["^【.{1,8}】"], "ignore_builtin":False},
+             "guard":{"max_send_failures": 2}, "memory":{"extract_min_interval":90,
+             "extract_max_messages":30,"auto_cleanup":False},
+             "ecosystem":{"link_panshi_quiet":False,"link_evolve_style":False}}
+    result = run(service.update_config(patch))
+    assert result["config"]["basic"]["group_whitelist"] == ["all"]
+    assert instance.cfg.ignore_patterns == ["^【.{1,8}】"]
+    assert instance.scheduler.config.instant_reply_guard_seconds == 25
+    for bad in ({"bad":{"enabled":0}}, {"llm":{"temperature":float("nan")}},
+                {"isolation":{"ignore_patterns":["["]}}, {"trigger":{"instant_probability":101}}):
+        with pytest.raises(ValueError):
+            run(service.update_config(bad))
+    raw.fail=True
+    with pytest.raises(ValueError):
+        run(service.update_config({"trigger":{"instant_reply_guard_seconds":1}}))
+    assert raw["trigger"]["instant_reply_guard_seconds"] == 25
+    assert instance.scheduler.config.instant_reply_guard_seconds == 25

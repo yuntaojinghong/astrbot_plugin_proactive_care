@@ -63,6 +63,7 @@ class Scheduler:
         self._stop: asyncio.Event | None = None
         self._random_plan: dict[tuple, list[float]] = {}
         # 强引用由正在发送和等待的协程持有，空闲会话无需常驻锁。
+        self.interrupted: set[str] = set()
         self._send_locks = weakref.WeakValueDictionary()
         self.tick_count = 0
         self.error_count = 0
@@ -502,8 +503,9 @@ class Scheduler:
                     record["error"] = "已达每日上限"
                     return record
                 if (float(latest.get("last_proactive_ts") or 0) > float(session.get("last_proactive_ts") or 0)
-                        or (trigger != "instant" and float(latest.get("last_human_ts") or 0)
-                            > float(session.get("last_human_ts") or 0))):
+                        or (trigger == "instant" and (umo in self.interrupted or not self.config.instant_enable))
+                        or float(latest.get("last_bot_ts") or 0) > float(session.get("last_bot_ts") or 0)
+                        or float(latest.get("last_human_ts") or 0) > float(session.get("last_human_ts") or 0)):
                     record["error"] = "生成期间已有新消息，已取消发送"
                     return record
             return await self._deliver(latest, record)

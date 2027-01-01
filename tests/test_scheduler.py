@@ -725,3 +725,23 @@ def test_instant_session_override_probability(store, monkeypatch):
     assert run(scenario(json.dumps({"instant_probability": 0}))) is None, "本群设为 0% 应不触发"
     assert run(scenario(json.dumps({"instant_probability": 80}))) is not None, "本群设为 80% 应命中 0.5"
     assert sent
+
+
+def test_instant_aborts_if_answered_during_generation(store, monkeypatch):
+    quiet_off(monkeypatch)
+    sent = []
+
+    async def scenario():
+        await store.ensure_session(UMO, "group", "1001")
+        scheduler = make_scheduler(store, sent, trigger=_instant_config())
+
+        async def generate(*args):
+            # A normal LLM turn has begun, but its answer has not been stored yet.
+            scheduler.interrupted.add(UMO)
+            return {"ok": True, "content": "这条不该发出"}
+
+        scheduler.generator.generate = generate
+        return await scheduler.try_instant(await store.get_session(UMO))
+
+    result = run(scenario())
+    assert not sent and result and not result["sent"]

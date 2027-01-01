@@ -14,6 +14,10 @@
 ---
 
 
+## v1.7.0 更新
+
+在「设置」中搜索全部 50 项，新增私聊白名单、正常回复后静默时间、发送失败限制、记忆提取与插件联动等选项。修复引用、@ 机器人或正在正常回复时仍有即时搭话排队的问题。过滤正则按行保存，保留逗号和空格。开启私聊后白名单留空允许所有人。
+
 ## v1.6.0 更新
 
 在原会话回复时接入忆核，同一请求只召回一次。匿名会话、记忆命令和带个人记忆的回复跳过共享记录。新增灯塔场景和关怀时机演示。
@@ -24,7 +28,7 @@
 
 增加每日静默时间轴、会话筛选和演练提示。刷新当前页时重新获取会话与计划，切换标签后忽略过期结果。宿主保存配置报错时恢复原配置并显示失败原因。
 
-[项目主页](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/) · [详细指南](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/guide.html) · [下载插件 ZIP](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.6.0/astrbot_plugin_proactive_care.zip) · [版本记录](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.6.0)
+[项目主页](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/) · [详细指南](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/guide.html) · [下载插件 ZIP](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.7.0/astrbot_plugin_proactive_care.zip) · [版本记录](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.7.0)
 
 ![微光控制台，模拟数据](docs/panel.png)
 

@@ -218,7 +218,8 @@ class Config:
 
     @property
     def ignore_patterns(self) -> list[str]:
-        return _to_str_list(self.section("isolation").get("ignore_patterns"))
+        raw = self.section("isolation").get("ignore_patterns")
+        return _to_str_list(raw.splitlines() if isinstance(raw, str) else raw)
 
     # ---------- 上下文 ----------
     @property

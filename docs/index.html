@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="release" content="v1.6.0">
+<meta name="release" content="v1.7.0">
 <title>微光 · 主动关怀 | AstrBot 插件</title>
 <meta name="description" content="记住群里还没讲完的话，在合适的时候接一句。给每个会话留出安静的时间。">
 <meta property="og:title" content="微光 · 主动关怀">
@@ -24,10 +24,10 @@
 <main>
   <section class="hero"><div class="constellation" aria-hidden="true"><i style="--x:7%;--y:14%;--d:0.0s"></i><i style="--x:70%;--y:45%;--d:-0.65s"></i><i style="--x:35%;--y:43%;--d:-1.3s"></i><i style="--x:0%;--y:8%;--d:-1.9500000000000002s"></i><i style="--x:63%;--y:35%;--d:-2.6s"></i><i style="--x:28%;--y:29%;--d:-3.25s"></i><i style="--x:91%;--y:85%;--d:-3.9000000000000004s"></i><i style="--x:56%;--y:13%;--d:-4.55s"></i><i style="--x:21%;--y:3%;--d:-5.2s"></i><i style="--x:84%;--y:55%;--d:-5.8500000000000005s"></i><i style="--x:49%;--y:74%;--d:-6.5s"></i><i style="--x:14%;--y:60%;--d:-7.15s"></i><i style="--x:77%;--y:13%;--d:-7.800000000000001s"></i><i style="--x:42%;--y:28%;--d:-8.450000000000001s"></i><i style="--x:7%;--y:10%;--d:-9.1s"></i><i style="--x:70%;--y:54%;--d:-9.75s"></i><i style="--x:35%;--y:65%;--d:-10.4s"></i><i style="--x:0%;--y:43%;--d:-11.05s"></i><i style="--x:63%;--y:83%;--d:-11.700000000000001s"></i><i style="--x:28%;--y:90%;--d:-12.35s"></i></div>
     <div class="intro">
-      <div class="release"><a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.6.0">v1.6.0</a> AstrBot　/　主动关怀</div>
+      <div class="release"><a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.7.0">v1.7.0</a> AstrBot　/　主动关怀</div>
       <h1>群里安静了，<br>微光先开口。</h1>
       <p>记住群里还没讲完的话，在合适的时候接一句。给每个会话留出安静的时间。</p>
-      <div class="ctas"><a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.6.0/astrbot_plugin_proactive_care.zip" class="download">下载插件 <span>↓</span></a><a href="#install">安装步骤　↘</a></div>
+      <div class="ctas"><a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.7.0/astrbot_plugin_proactive_care.zip" class="download">下载插件 <span>↓</span></a><a href="#install">安装步骤　↘</a></div>
     </div>
     <span class="serial">03　/　PROACTIVE CARE</span>
   </section>
@@ -43,6 +43,7 @@
       <details name="feature" open><summary><span>01</span><b>接住上一次话题</b></summary><p>空闲唤醒、话题追问、随机关怀、定时问候和即时搭话分别启用，让不同群保留自己的聊天节奏。</p></details>
 <details name="feature"><summary><span>02</span><b>明确什么时候保持安静</b></summary><p>时间轴显示每日静默段。每日配额、冷却和连续无回应保护共同约束发送，也可跟随磐石宵禁。</p></details>
 <details name="feature"><summary><span>03</span><b>先看效果，再启用发送</b></summary><p>从会话列表查看触发原因或预览文案。演练不会发出消息，生成内容仍可能调用已配置的模型。</p></details>
+      <details name="feature"><summary><span>04</span><b>正常回复优先，搭话适时退出</b></summary><p>在「设置」中搜索全部 50 项，新增私聊白名单、正常回复后静默时间、发送失败限制、记忆提取与插件联动等选项。修复引用、@ 机器人或正在正常回复时仍有即时搭话排队的问题。过滤正则按行保存，保留逗号和空格。开启私聊后白名单留空允许所有人。</p></details>
       <a class="read" href="guide.html">阅读完整指南　→</a>
     </div>
     <figure>
@@ -53,10 +54,10 @@
   <section id="install">
     <div class="kicker">开始使用</div>
     <h2>安装微光</h2>
-    <p>在 AstrBot 插件管理中选择从链接安装，粘贴下方仓库地址。也可以上传 <a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.6.0/astrbot_plugin_proactive_care.zip">插件 ZIP</a>。面板建议使用 AstrBot 4.24.2 或更新版本。</p>
+    <p>在 AstrBot 插件管理中选择从链接安装，粘贴下方仓库地址。也可以上传 <a href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.7.0/astrbot_plugin_proactive_care.zip">插件 ZIP</a>。面板建议使用 AstrBot 4.24.2 或更新版本。</p>
     <div class="copy"><code>https://github.com/yuntaojinghong/astrbot_plugin_proactive_care</code><button type="button" id="copy">复制地址</button></div>
     <ol><li>选择可用模型，填写生效群号，先打开演练模式。</li><li>从会话页预览，检查静默时段和每日上限，再决定是否正式发出。</li></ol>
-    <a class="read" href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.6.0">查看版本更新　↗</a>
+    <a class="read" href="https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.7.0">查看版本更新　↗</a>
   </section>
   <section class="family"><h2>一起使用</h2><a href="https://yuntaojinghong.github.io/astrbot_plugin_neural_memory/">忆核 ↗</a><a href="https://yuntaojinghong.github.io/astrbot_plugin_anon_shudong/">匿名树洞 ↗</a><a href="https://yuntaojinghong.github.io/astrbot_plugin_panshi/">磐石 ↗</a><a href="https://yuntaojinghong.github.io/astrbot_plugin_self_evolve/">自进化 ↗</a></section>
 </main>

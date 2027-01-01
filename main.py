@@ -237,7 +237,10 @@ class ProactiveCarePlugin(Star):
 
     async def _record_incoming(self, event: AstrMessageEvent) -> None:
         if self._isolated(event):
+            self._interrupt_instant(event)
             return
+        if self._was_addressed(event):
+            self._interrupt_instant(event)
         umo = getattr(event, "unified_msg_origin", "") or ""
         if not umo:
             return
@@ -378,14 +381,19 @@ class ProactiveCarePlugin(Star):
         return (now_ts() - last_bot) < guard
 
     def _was_addressed(self, event: AstrMessageEvent) -> bool:
-        """这条消息是不是在跟机器人说话（@机器人 / 唤醒词）。
-
-        AstrBot 的 ``AstrMessageEvent.is_wake_up()`` 就是干这个的
-        （内部读 ``is_wake`` 标记）。不同版本可能只有属性没有方法，
-        因此两种形态都试；都取不到时保守返回 False——
-        不能因为接口缺失就永远不搭话。
-        """
-        for name in ("is_wake_up", "is_at_or_wake", "is_wake"):
+        """普通全消息监听也可能设置 is_wake，优先采用真实唤醒标记和消息段。"""
+        try:
+            bot = str(event.get_self_id() or "")
+            for part in event.get_messages() or []:
+                attr = {"At": "qq", "Reply": "sender_id"}.get(type(part).__name__)
+                if bot and attr and str(getattr(part, attr, "")) == bot:
+                    return True
+        except Exception:
+            pass
+        names = ("is_at_or_wake_command", "is_at_or_wake")
+        if not any(getattr(event, key, None) is not None for key in names):
+            names = ("is_wake_up", "is_wake")
+        for name in names:
             value = getattr(event, name, None)
             if value is None:
                 continue
@@ -400,6 +408,11 @@ class ProactiveCarePlugin(Star):
                 return True
         return False
 
+    def _interrupt_instant(self, event):
+        umo = getattr(event, "unified_msg_origin", "")
+        if umo and umo in self._instant_pending:
+            self.scheduler.interrupted.add(umo)
+
     async def _instant_later(self, umo: str) -> None:
         """延迟一小会儿再判定，秒回太像机器人了。"""
         try:
@@ -408,7 +421,9 @@ class ProactiveCarePlugin(Star):
             session = await self.store.get_session(umo)
             if session is None or not int(session.get("enabled") or 0):
                 return
-            # 延迟期间群里可能又有人说话了，拿最新的会话状态来判定
+            if (umo in self.scheduler.interrupted or self._bot_replied_recently(session)
+                    or not self._human_spoke_recently(session)):
+                return
             await self.scheduler.try_instant(session)
         except asyncio.CancelledError:
             raise
@@ -416,10 +431,12 @@ class ProactiveCarePlugin(Star):
             logger.warning(f"[微光] 即时搭话判定异常: {exc}")
         finally:
             self._instant_pending.discard(umo)
+            self.scheduler.interrupted.discard(umo)
 
     @filter.after_message_sent()
     async def on_message_sent(self, event: AstrMessageEvent):
         """机器人自己的回复也要进上下文，否则「话题追问」无从判断。"""
+        self._interrupt_instant(event)
         if self._isolated(event) or getattr(event, "get_extra", lambda k: None)("yihes.matched"):
             return
         try:
@@ -491,6 +508,7 @@ class ProactiveCarePlugin(Star):
         更糟的是这些内容会被写进对话历史，下一轮又被当成"上文"喂回去，
         越滚越长、人格也跟着漂。这里在注入前把残留清掉，切断这个循环。
         """
+        self._interrupt_instant(event)
         if self._isolated(event):
             return
         if self.cfg.inject_into_context:
