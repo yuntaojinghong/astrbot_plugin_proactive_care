@@ -236,6 +236,8 @@ class ProactiveCarePlugin(Star):
             logger.warning(f"[微光] 记录消息时异常: {exc}")
 
     async def _record_incoming(self, event: AstrMessageEvent) -> None:
+        if self._isolated(event):
+            return
         umo = getattr(event, "unified_msg_origin", "") or ""
         if not umo:
             return
@@ -418,6 +420,8 @@ class ProactiveCarePlugin(Star):
     @filter.after_message_sent()
     async def on_message_sent(self, event: AstrMessageEvent):
         """机器人自己的回复也要进上下文，否则「话题追问」无从判断。"""
+        if self._isolated(event) or getattr(event, "get_extra", lambda k: None)("yihes.matched"):
+            return
         try:
             umo = getattr(event, "unified_msg_origin", "") or ""
             if not umo or self._target_of(event) is None:
@@ -443,6 +447,34 @@ class ProactiveCarePlugin(Star):
         except Exception as exc:
             logger.debug(f"[微光] 记录机器人回复时异常: {exc}")
 
+    def _isolated(self, event):
+        """不要把记忆命令、匿名发言、带有个人记忆的回复写入共享历史。"""
+        extra = getattr(event, "get_extra", lambda k: None)
+        text = (getattr(event, "message_str", "") or "").lstrip(" /／")
+        if text == "忆核" or text.startswith("忆核 "):
+            return True
+        try:
+            if extra("shudong.private") or extra("yihes.command"):
+                return True
+            metas = getattr(getattr(self, "context", None), "get_all_stars", lambda: [])() or []
+            for meta in metas:
+                if meta.name == "astrbot_plugin_anon_shudong" and meta.activated:
+                    guard = getattr(meta.star_cls, "is_memory_private", None)
+                    return bool(guard and guard(event))
+        except Exception:
+            return True
+        return False
+
+    async def _personal_recall(self, event, req):
+        try:
+            metas = getattr(getattr(self, "context", None), "get_all_stars", lambda: [])() or []
+            for meta in metas:
+                if meta.name == "astrbot_plugin_neural_memory" and meta.activated:
+                    return await meta.star_cls.recall_into(event, req, "astrbot_plugin_proactive_care")
+        except Exception:
+            logger.debug("忆核暂不可用，跳过个人召回")
+        return False
+
     @filter.on_llm_request()
     async def on_llm_request(self, event: AstrMessageEvent, req: Any):
         """把最近的主动消息补进上下文，让群友回复时机器人「记得」自己说过什么。
@@ -459,6 +491,10 @@ class ProactiveCarePlugin(Star):
         更糟的是这些内容会被写进对话历史，下一轮又被当成"上文"喂回去，
         越滚越长、人格也跟着漂。这里在注入前把残留清掉，切断这个循环。
         """
+        if self._isolated(event):
+            return
+        if self.cfg.inject_into_context:
+            await self._personal_recall(event, req)
         # —— 先清理：这一步与 inject_into_context 无关，任何情况下都该做
         try:
             n = scrub_request(req)

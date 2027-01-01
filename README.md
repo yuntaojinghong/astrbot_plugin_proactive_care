@@ -14,11 +14,17 @@
 ---
 
 
+## v1.6.0 更新
+
+在原会话回复时接入忆核，同一请求只召回一次。匿名会话、记忆命令和带个人记忆的回复跳过共享记录。新增灯塔场景和关怀时机演示。
+
+[忆核 · 记忆大脑](https://github.com/yuntaojinghong/astrbot_plugin_neural_memory) 可独立安装。在相同的 AstrBot 实例中启用新版插件后，联动自动生效。
+
 ## v1.5.0 更新
 
 增加每日静默时间轴、会话筛选和演练提示。刷新当前页时重新获取会话与计划，切换标签后忽略过期结果。宿主保存配置报错时恢复原配置并显示失败原因。
 
-[项目主页](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/) · [详细指南](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/guide.html) · [下载插件 ZIP](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.5.0/astrbot_plugin_proactive_care.zip) · [版本记录](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.5.0)
+[项目主页](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/) · [详细指南](https://yuntaojinghong.github.io/astrbot_plugin_proactive_care/guide.html) · [下载插件 ZIP](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/download/v1.6.0/astrbot_plugin_proactive_care.zip) · [版本记录](https://github.com/yuntaojinghong/astrbot_plugin_proactive_care/releases/tag/v1.6.0)
 
 ![微光控制台，模拟数据](docs/panel.png)
 
